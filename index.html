@@ -2,10 +2,11 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Torna atölyesi demo</title>
 <meta name="claude:search" content="Tarayıcıda oynanan küçük bir CNC torna atölyesi oyunu demosu. Telefondan iş alınır, çelik çubuk yatay testerede kesilir, tornaya bağlanıp basit düğmelerle alın, çap ve pah işlenir, talaş akar, parça ölçülüp teslim edilir ve para kazanılır. Üstte kasa ve güvenilirlik barı vardır. Atölye simülasyonu, talaşlı imalat oyunu, torna simülatörü.">
-<style>
+<style>html,body,canvas,button,*{touch-action:manipulation;-webkit-user-select:none;user-select:none;}input,textarea{-webkit-user-select:text;user-select:text;}
+
 :root{color-scheme:dark;--ink:#eeece6;--mute:#a7adb4;--panel:rgba(20,23,27,.9);--line:rgba(255,255,255,.14);--acc:#f2c200;--accInk:#16191d;--good:#5fd08f;--bad:#ff6b5e;--warn:#f2c200}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -1016,5 +1017,5 @@ start();
 </script>
 
 <script>document.getElementById('panel').addEventListener('click',function(e){if(window.matchMedia&&window.matchMedia('(max-width:900px),(max-height:500px)').matches&&e.target.closest('h2'))this.classList.toggle('min');});</script>
-</body>
+<script>document.addEventListener("dblclick",function(e){e.preventDefault();},{passive:false});document.addEventListener("gesturestart",function(e){e.preventDefault();});</script></body>
 </html>
