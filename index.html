@@ -368,7 +368,7 @@ let G={money:15000,rel:50,xp:0,offers:[],job:null,delivered:0,seq:1,lotSeq:2,ord
 // Tezgahtaki parça. Temel modda her parça iki taraftan işlenir: 1. taraf, çevir, 2. taraf.
 let piece=null;
 function newPiece(cut,lot){ return {stage:'cut',cut,side:1,flipped:false,sideDone:{1:false,2:false},jaw:null,ops:[],prog:{1:{},2:{}},partial:false,marks:0,malzeme:lot?lot.malzeme:'celik',kalite:lot?lot.kalite:'iyi',lotId:lot?lot.id:null,stok:lot&&lot.profil?{profil:lot.profil,olcu:lot.olcu.slice()}:{profil:'yuvarlak',olcu:[50]}}; }
-let mat=null, machine=null, curOp=null, speed=3, cutLen=60, jawSel=null, sawLot=null, deskTab='isler';
+let mat=null, machine=null, curOp=null, speed=3, cutLen=60, cutFor=null, shortOk=false, jawSel=null, sawLot=null, deskTab='isler';
 let mkt={malzeme:'celik',profil:'yuvarlak',olcu:2,boy:1000};
 let station='shop';
 
@@ -865,7 +865,7 @@ function renderPanel(){
   } else if(station==='saw'){
     if(!G.job){ h=`<h2>Yatay testere</h2><p>Önce telefondan bir iş al.</p><div class="row"><button class="btn pri" data-go="desk">Telefona git</button></div>`; }
     else if(piece){ h=`<h2>Yatay testere</h2><p>Kesilmiş parça hazır (${piece.cut} mm). Tornaya götür.</p><div class="row"><button class="btn pri" data-go="lathe">Tornaya git</button></div>`; }
-    else { const lots=sawLots(); if(!lots.find(l=>l.id===sawLot)) sawLot=lots[0]?lots[0].id:null; updateBarMesh();
+    else { const lots=sawLots(); if(!lots.find(l=>l.id===sawLot)) sawLot=lots[0]?lots[0].id:null; if(cutFor!==G.job.id){ cutLen=recCut(G.job); cutFor=G.job.id; shortOk=false; } updateBarMesh();
       h=`<h2>Yatay testere: çubuğu kes</h2><p>Çizimdeki kesim boyu ${recCut(G.job)} mm: parça boyu ${G.job.L} mm, önde ve arkada ${fmt(FACE_A)} mm alın payı.</p>
       ${lots.length?`<div class="row"><span class="lbl">Parti</span>${lots.map(l=>`<button class="chip ${sawLot===l.id?'on':''}" data-lot="${l.id}">${olcuTxt(l.profil,l.olcu)} ${MATS[l.malzeme].ad.toLowerCase()} · ${l.boy} mm${l.kalite==='kotu'?' · kalitesiz':''}</button>`).join('')}</div>
       <div class="row"><span class="lbl">Kesim boyu</span>${numIn('cut',cutLen,'mm',20,300)}<button class="btn pri" id="doCut" ${sawAnim?'disabled':''}>Kes</button></div>
@@ -933,7 +933,7 @@ $('panel').addEventListener('click',e=>{
 });
 // klavyeyle yazılan değer
 $('panel').addEventListener('input',e=>{
-  const t=e.target;
+  const t=e.target; if(t.id==='in_cut') shortOk=false;
   if(t.dataset.pk&&piece){ const v=parseFloat(String(t.value).replace(',','.')); piece.prog[piece.side][t.dataset.pk]=v>0?v:0; const pc=progCheck(piece.side), m=$('progMsg'), r=$('run');
     if(m){ m.className=pc.err?'no':'mute'; m.textContent=pc.err||(pc.miss?`${pc.miss} ölçü eksik.`:"Ölçüler girildi. Başlat'a basabilirsin."); } if(r) r.disabled=!pc.ok||(machine&&machine.running); return; }
   if(t.id!=='in_cut') return;
@@ -952,6 +952,7 @@ function startCut(){
   if(sawAnim||piece) return;
   const lot=G.depo.find(l=>l.id===sawLot); if(!lot) return toast('Kesilecek parti seç.','bad');
   if(lot.boy<cutLen) return toast('Bu partide çubuk yetmiyor. Başka parti seç ya da sipariş ver.','bad');
+  if(cutLen<recCut(G.job)&&!shortOk){ shortOk=true; return toast(`Bu boy kısa. Çizimdeki kesim boyu ${recCut(G.job)} mm (parça ${G.job.L} mm + iki uca ${fmt(FACE_A)} mm alın payı). Kısa kesersen parça hurda çıkar. Yine de kesmek için Kes'e tekrar bas.`,'bad'); }
   sawFeed=true; updateBarMesh();
   sawAnim={t:0,dur:4}; renderPanel();
 }
@@ -1125,16 +1126,16 @@ function stockSize(){ return mat?(mat.sizeD||2*mat.R):50; }
 function progFields(side){
   const j=G.job, F=[];
   if(side===1){
-    j.steps.forEach((s,i)=>{ const n=j.steps.length>1?`Kademe ${i+1}`:'Kademe';
-      if(s.taper){ F.push({k:`s${i}_d`,ad:`Konik uç çapı`,u:'mm',want:s.d,dia:1},{k:`s${i}_t`,ad:`Konik dip çapı`,u:'mm',want:s.taper,dia:1},{k:`s${i}_l`,ad:`Konik boyu`,u:'mm',want:s.l}); return; }
+    j.steps.forEach((s,i)=>{ const n=j.steps.length>1?`Kademe ${i+1}`:'Kademe', seg=s.l-(i?j.steps[i-1].l:0);
+      if(s.taper){ F.push({k:`s${i}_d`,ad:`Konik uç çapı`,u:'mm',want:s.d,dia:1},{k:`s${i}_t`,ad:`Konik dip çapı`,u:'mm',want:s.taper,dia:1},{k:`s${i}_l`,ad:`Konik boyu`,u:'mm',want:seg}); return; }
       if(s.d>=stockSize()-0.01&&s.l>=j.L) return; // ham çap kalan gövde: işlenmez
       F.push({k:`s${i}_d`,ad:s.dis?`Diş çapı`:`${n} çapı`,u:'mm',want:s.d,dia:1});
-      if(s.l<j.L) F.push({k:`s${i}_l`,ad:s.dis?`Dişli kısmın boyu`:`${n} boyu`,u:'mm',want:s.l});
+      if(s.l<j.L) F.push({k:`s${i}_l`,ad:s.dis?`Dişli kısmın boyu`:`${n} boyu`,u:'mm',want:seg});
       if(s.dis) F.push({k:`s${i}_p`,ad:'Diş adımı',u:'mm',want:s.dis,st:0.5});
     });
     if(j.pah) F.push({k:'pah',ad:'Pah',u:'mm',want:j.pah,st:0.5});
     if(j.radius) F.push({k:'radius',ad:'Radyüs',u:'mm',want:j.radius,st:0.5});
-  } else F.push({k:'L',ad:'Toplam boy',u:'mm',want:j.L});
+  } else F.push({k:'L',ad:'Parçanın toplam boyu (çizimdeki)',u:'mm',want:j.L});
   return F;
 }
 function progCheck(side){
@@ -1144,7 +1145,7 @@ function progCheck(side){
 }
 function jobFromProg(side,v){
   const j=G.job, q=(k,d)=>(v&&v[k]>0)?v[k]:d;
-  const jj=Object.assign({},j,{steps:j.steps.map((s,i)=>Object.assign({},s,{d:q(`s${i}_d`,s.d),l:q(`s${i}_l`,s.l),taper:s.taper?q(`s${i}_t`,s.taper):s.taper,dis:s.dis?q(`s${i}_p`,s.dis):s.dis}))});
+  let cum=0; const jj=Object.assign({},j,{steps:j.steps.map((s,i)=>Object.assign({},s,{d:q(`s${i}_d`,s.d),l:s.l>=j.L?s.l:(cum+=q(`s${i}_l`,s.l-(i?j.steps[i-1].l:0))),taper:s.taper?q(`s${i}_t`,s.taper):s.taper,dis:s.dis?q(`s${i}_p`,s.dis):s.dis}))});
   if(side===1){ jj.pah=j.pah?q('pah',j.pah):0; jj.radius=j.radius?q('radius',j.radius):0; }
   else { jj.L=q('L',j.L); const p1=piece.prog[1]||{}, li=j.steps.length-1; if(p1[`s${li}_d`]>0) jj.steps[li].d=p1[`s${li}_d`]; }
   return jj;
@@ -1198,7 +1199,7 @@ function measure(show){
   const j=G.job, m=measureMat(), zf=faceZ(m), rows=[]; let scrap=false, rework=false, minor=false;
   const st=(meas,want,tol)=>Math.abs(meas-want)<=tol?'ok':meas>want?'big':'small';
   const len=zf-backZ(m);
-  { const s=st(len,j.L,0.5); if(s==='small')scrap=true; if(s==='big')rework=true; rows.push({name:'Toplam boy',want:j.L,meas:len,s,unit:'mm'}); }
+  { let s=st(len,j.L,0.5); if(s==='small')scrap=true; if(s==='big')rework=true; if(s==='big'&&!piece.sideDone[2]) s='later'; rows.push({name:'Toplam boy',want:j.L,meas:len,s,unit:'mm'}); }
   let prevL=0;
   j.steps.forEach((s,i)=>{
     const lEnd=Math.min(s.l,j.L), zm=zf-(prevL+lEnd)/2-(i===0&&(j.pah||j.radius)?(j.pah||j.radius)/2:0);
@@ -1226,7 +1227,7 @@ function measure(show){
   if(j.radius){ const r0=j.steps[0].d/2; let z=zf; while(z>zf-6&&rAt(m,z)<r0-0.05) z-=m.dz; const sc=zf-z; let cm=sc; for(let k=0;k<20;k++) cm=sc+Math.sqrt(Math.max(0,0.1*cm-0.0025)); /* yay çapa teğet biter */ const s=Math.abs(cm-j.radius)<=0.4?'ok':(cm<j.radius?'pahyok':'small'); if(s==='pahyok')minor=true; if(s==='small')scrap=true; rows.push({name:'Radyüs',want:j.radius,meas:cm,s,unit:'mm'}); }
   const res={rows,scrap,rework,minor,ok:!scrap&&!rework&&!minor,marks:piece.marks};
   if(show){
-    const lab={ok:['Uygun','ok'],big:['Büyük, tekrar işle','wa'],small:['Küçük, hurda','no'],big2:['Kısa, tekrar işle','wa'],small2:['Uzun, hurda','no'],pahyok:['Eksik','wa']};
+    const lab={ok:['Uygun','ok'],big:['Büyük, tekrar işle','wa'],small:['Küçük, hurda','no'],big2:['Kısa, tekrar işle','wa'],small2:['Uzun, hurda','no'],pahyok:['Eksik','wa'],later:['2. tarafta alınacak','wa']};
     modal(`<h2>Ölçüm</h2><table class="m"><tr><th>Özellik</th><th>Çizim</th><th>Ölçülen</th><th>Durum</th></tr>${rows.map(r=>`<tr><td>${r.name}</td><td class="num">${r.unit==='Ø'?'Ø':''}${r.want}${r.unit!=='Ø'?' '+r.unit:''}</td><td class="num">${r.unit==='Ø'?'Ø'+fmt(r.meas,2):fmt(r.meas,1)+' '+r.unit}</td><td class="${lab[r.s][1]}">${lab[r.s][0]}</td></tr>`).join('')}
     ${piece.marks?`<tr><td>Ayak izi</td><td>yok</td><td>${piece.marks} yerde</td><td class="wa">Ödeme biraz düşer</td></tr>`:''}</table>
     <p>${res.ok?'Ölçüler çizime uygun.':res.scrap?'Bir ölçü çizimden küçük. Bu parça kurtarılamaz.':'Bazı ölçüler henüz tutmuyor.'}${!piece.sideDone[2]?' 2. taraf henüz işlenmedi.':''}</p><div class="row"><button class="btn pri" data-close>Tamam</button></div>`);
