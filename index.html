@@ -32,6 +32,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .barw{height:12px;border-radius:6px;background:#3a2a28;overflow:hidden;margin:4px 0 3px}
 .barw i{display:block;height:100%;width:50%;background:linear-gradient(90deg,#e0503f,#f2c200 55%,#5fd08f);transition:width .6s}
 .stat small{font-size:12px;color:var(--mute)}
+.kgp{font-style:normal}
 #nav{position:fixed;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:5}
 #nav .btn{min-width:120px;text-align:left;background:var(--panel)}
 #nav .btn.on{background:var(--acc);color:var(--accInk)}
@@ -94,11 +95,19 @@ table.m th{color:var(--mute);font-weight:500}
 @media(max-width:900px){
  body{font-size:14px}
  #top{gap:5px;padding:5px 6px}
- .stat{padding:3px 8px;flex:1;border-radius:8px}
+ .stat{padding:3px 8px;flex:1 1 28%;border-radius:8px}
  .stat span{font-size:10.5px}
  .stat b{font-size:13.5px}
  .rel{min-width:0;flex-basis:100%;order:3;flex-direction:row;align-items:center;gap:8px;padding:3px 8px}
  .rel .barw{flex:1;margin:0}
+ .stat{min-width:0}
+ .lvl{order:4;flex:0 0 auto;flex-direction:row;align-items:center;gap:6px;padding:3px 8px}
+ .lvl .barw{width:46px;margin:0}
+ .rel .barw{min-width:36px}
+ .rel small{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+ .stat b{overflow:hidden;text-overflow:ellipsis}
+ .lvl small{display:none}
+ .rel{flex-basis:auto;flex:1 1 60%}
  #nav{top:calc(var(--topH,96px) + 4px);left:6px;right:6px;transform:none;flex-direction:row;gap:5px}
  #nav .btn{min-width:0;flex:1;text-align:center;padding:0 6px;min-height:40px;font-size:13.5px}
  #job{top:calc(var(--topH,96px) + 50px);left:6px;right:6px;width:auto;padding:6px 10px;border-radius:10px}
@@ -113,9 +122,17 @@ table.m th{color:var(--mute);font-weight:500}
  .offer svg{max-height:160px}
  #toast{top:auto;bottom:calc(38vh + 16px)}
 }
+@media(max-width:520px){
+ .kgp{display:none}
+ .stat b{font-size:12.5px;letter-spacing:-.3px}
+}
 @media(max-height:520px) and (orientation:landscape){
  #top{flex-wrap:nowrap}
+ .stat{flex:1}
+ .kgp{display:none}
+ .rel>span{display:none}
  .rel{flex-basis:auto;order:0;flex:1.6}
+ .lvl{order:0}
  .rel .barw{min-width:70px}
  .rel small{font-size:11px}
  #nav{top:calc(var(--topH,50px) + 4px);left:6px;right:auto;flex-direction:column;width:110px}
@@ -133,7 +150,8 @@ table.m th{color:var(--mute);font-weight:500}
   <div class="stat"><span>Kasa</span><b id="money">0 ₺</b></div>
   <div class="stat rel"><span>Güvenilirlik</span><div class="barw"><i id="relFill"></i></div><small id="relTxt"></small></div>
   <div class="stat"><span>Saat</span><b id="clock" class="num">Gün 1 · 08:00</b></div>
-  <div class="stat"><span>Malzeme rafı</span><b id="stockTxt" class="num">Ø50 · 0 mm</b></div>
+  <div class="stat"><span>Malzeme rafı</span><b id="stockTxt" class="num">—</b></div>
+  <div class="stat lvl"><span id="lvlTxt">Seviye 1</span><div class="barw"><i id="xpFill" style="width:0;background:#7fb8ff"></i></div><small id="xpTxt"></small></div>
 </div>
 <nav id="nav">
   <button class="btn" data-st="shop">Atölye</button>
@@ -180,7 +198,7 @@ function interpret(text){
     var re=/\s*([A-Z])\s*([+-]?(?:\d+\.?\d*|\.\d+))/y, p=0, W={}, G=[], M=[];
     while(p<s.length){ if(!s.slice(p).trim())break; re.lastIndex=p; var m=re.exec(s); if(!m) throw new Error('Satır '+(i+1)+' okunamadı: '+raw); var L=m[1],v=parseFloat(m[2]); if(L==='G')G.push(v); else if(L==='M')M.push(v); else W[L]=v; p=re.lastIndex; }
     var g28=false;
-    G.forEach(function(g){ if(g<=3)st.motion=g; else if(g===28)g28=true; else if(g===96)st.css=true; else if(g===97)st.css=false; else if(g===98)st.fpr=false; else if(g===99)st.fpr=true; });
+    G.forEach(function(g){ if(g<=3||g===32)st.motion=g; else if(g===28)g28=true; else if(g===96)st.css=true; else if(g===97)st.css=false; else if(g===98)st.fpr=false; else if(g===99)st.fpr=true; });
     if(G.indexOf(50)>=0){ if(W.S!==undefined) st.maxRpm=W.S; }
     else if(W.S!==undefined){ if(st.css) st.vc=W.S; else st.rpm=W.S; }
     if(W.F!==undefined) st.F=W.F;
@@ -196,12 +214,22 @@ function interpret(text){
       if(tx!==st.x||tz!==st.z) acts.push(mv(st,tx,tz,true,i));
       acts.push(mv({x:tx,z:tz},hx,hz,true,i,snap())); st.x=hx; st.z=hz;
     } else if(has){
-      acts.push(mv(st,tx,tz,st.motion===0,i,snap())); st.x=tx; st.z=tz;
+      var a2;
+      if((st.motion===2||st.motion===3)&&W.R!==undefined) a2=arcMv(st,tx,tz,W.R,st.motion===2,i,snap());
+      else { a2=mv(st,tx,tz,st.motion===0,i,snap()); if(st.motion===32) a2.thread={z0:st.z,P:st.F}; }
+      acts.push(a2); st.x=tx; st.z=tz;
     }
     post.forEach(function(m){ if(m===5)st.spindle=0; else if(m===9)st.cool=false; });
     if(post.length) acts.push({kind:'state',line:i,st:snap()});
     if(post.indexOf(30)>=0||post.indexOf(2)>=0) acts.push({kind:'end',line:i});
   });
+  function arcMv(from,x,z,Rr,cw,line,stc){ // ZX düzlemi: Z sağa, X (yarıçap) yukarı; G02 saat yönü
+    var s0={z:from.z,r:from.x/2}, e={z:z,r:x/2}, du=e.z-s0.z, dv=e.r-s0.r, d=Math.hypot(du,dv), Ra=Math.abs(Rr);
+    var h=Math.sqrt(Math.max(0,Ra*Ra-d*d/4)), mu=(s0.z+e.z)/2, mvv=(s0.r+e.r)/2, tu=du/d, tv=dv/d, sg=(cw?1:-1)*(Rr<0?-1:1);
+    var cu=mu+sg*h*tv, cv=mvv-sg*h*tu, a0=Math.atan2(s0.r-cv,s0.z-cu), a1=Math.atan2(e.r-cv,e.z-cu), sw=a1-a0;
+    if(cw){ if(sw>0) sw-=2*Math.PI; } else { if(sw<0) sw+=2*Math.PI; }
+    return {kind:'move',rapid:false,line:line,st:stc,from:s0,to:e,arc:{cu:cu,cv:cv,R:Ra,a0:a0,sw:sw},len:Math.abs(sw)*Ra};
+  }
   function mv(from,x,z,rapid,line,stc){
     var a={kind:'move',rapid:rapid,line:line,st:stc||snap(),from:{z:from.z,r:from.x/2},to:{z:z,r:x/2}};
     a.len=Math.hypot(a.to.z-a.from.z,a.to.r-a.from.r); return a;
@@ -213,7 +241,7 @@ function interpret(text){
   });
   return {lines:lines,actions:acts,est:est};
 }
-function pointAt(a,s){ var t=a.len>0?s/a.len:1; return {z:a.from.z+(a.to.z-a.from.z)*t, r:a.from.r+(a.to.r-a.from.r)*t}; }
+function pointAt(a,s){ var t=a.len>0?s/a.len:1; if(a.arc){ var an=a.arc.a0+a.arc.sw*t; return {z:a.arc.cu+a.arc.R*Math.cos(an), r:a.arc.cv+a.arc.R*Math.sin(an)}; } return {z:a.from.z+(a.to.z-a.from.z)*t, r:a.from.r+(a.to.r-a.from.r)*t}; }
 
 /* Talaş modeli: torna parçası dönel simetrik olduğu için Z boyunca örneklenmiş
    bir yarıçap profili r(z) yeterli. Takım, ucunun sağındaki bölgede bir "alt sınır" çizer;
@@ -237,8 +265,18 @@ function cutAt(mat,tm,tz,tr){
   }
   return res;
 }
+/* Diş kalemi: 60° V uç. Dişte iş mili ile senkron: her paso aynı fazdan başlar,
+   bu yüzden V'nin merkezi her zaman z0 + k·P noktalarındadır (profil modelinde helis yerine halka oluk). */
+function threadModel(ang){ var k=1/Math.tan(ang/2*Math.PI/180); return {dzMin:-4,dzMax:4,bound:function(d,tr){ var a=Math.abs(d); return a<=2.5? tr+a*k : tr+6; }}; }
+function cutThread(mat,tm,tz,tr,z0,P){
+  var res={rem:0,lo:-1,hi:-1}; if(tr>=mat.R) return res;
+  var i0=Math.max(0,Math.ceil((tz-P/2-mat.zMin)/mat.dz)), i1=Math.min(mat.n-1,Math.floor((tz+P/2-mat.zMin)/mat.dz));
+  for(var i=i0;i<=i1;i++){ var z=mat.zMin+i*mat.dz, zc=z0+Math.round((z-z0)/P)*P, b=tm.bound(z-zc,tr); if(b<0)b=0;
+    if(mat.r[i]>b+1e-6){ var rem=mat.r[i]-b; if(rem>res.rem)res.rem=rem; mat.r[i]=b; if(res.lo<0)res.lo=i; res.hi=i; } }
+  return res;
+}
 /* Makine: eylemleri zamana göre yürütür, talaşı keser, çarpışmayı yakalar. */
-function Machine(P,mat,tm,cb){ this.P=P; this.mat=mat; this.tm=tm; this.cb=cb||{}; this.k=0; this.s=0; this.t=0; this.running=false; this.done=false; this.pos={z:HOME.z,r:HOME.x/2}; this.st=P.actions[0].st; this.line=-1; this.lo=Infinity; this.hi=-1; this.cutting=0; }
+function Machine(P,mat,tm,cb){ this.P=P; this.mat=mat; this.tm=tm; this.tms={1:tm,3:threadModel(60)}; this.cb=cb||{}; this.k=0; this.s=0; this.t=0; this.running=false; this.done=false; this.pos={z:HOME.z,r:HOME.x/2}; this.st=P.actions[0].st; this.line=-1; this.lo=Infinity; this.hi=-1; this.cutting=0; }
 Machine.prototype.advance=function(budget){
   var STEP=Math.max(0.02,this.mat.dz*0.7), guard=0;
   while(budget>0&&this.running&&guard++<400000){
@@ -256,7 +294,8 @@ Machine.prototype.advance=function(budget){
       this.s+=ds; budget-=dt; this.t+=dt;
       var p=pointAt(a,this.s); this.pos=p;
       if(p.z<this.mat.jawZ-1e-6&&p.r<this.mat.jawR){ this.stop('crash','Takım ayna ayaklarına çarptı! Parçanın aynadan çıkan boyu '+fmt(-this.mat.jawZ)+' mm, daha uzun tornalanamaz.'); break; }
-      var c=cutAt(this.mat,this.tm,p.z,p.r);
+      var tmx=this.tms[this.st.tool]||this.tm;
+      var c=a.thread? cutThread(this.mat,tmx,p.z,p.r,a.thread.z0,a.thread.P) : cutAt(this.mat,tmx,p.z,p.r);
       if(c.rem>0.002){
         if(c.lo<this.lo)this.lo=c.lo; if(c.hi>this.hi)this.hi=c.hi; this.cutting=0.15;
         if(a.rapid&&c.rem>0.05){ this.stop('crash','Hızlı harekette takım malzemeye girdi!'); break; }
@@ -288,80 +327,124 @@ const $=id=>document.getElementById(id);
 const TL=v=>Math.round(v).toLocaleString('tr-TR')+' ₺';
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const STOCK_D=50, BAR_LEN=1000, KERF=3, INSERT_PRICE=450;
+const STOCK_D=50, KERF=3, INSERT_PRICE=450;
 const GRIP=12;        // ayakların tuttuğu boy (mm)
 const FACE_A=2.5;     // önde ve arkada bırakılan alın payı (mm)
-const DENSITY={celik:7.85};             // g/cm³
-const PRICE_KG={celik:62};              // ₺/kg (tahmin)
-const MAT_NAME={celik:'Çelik'};
-function barKg(d,len,m){ return Math.PI/4*d*d*len*DENSITY[m||'celik']/1e6; }   // mm → kg
-function barPrice(d,len,m){ return Math.round(barKg(d,len,m)*PRICE_KG[m||'celik']); }
+/* Malzemeler: fiyat sadece malzeme türü ve kiloya göre (şekil fark etmez). Fiyatlar tahmin. */
+const MATS={celik:{ad:'Çelik',yog:7.85,kg:62,vc:180,renk:[.36,.33,.31]},aluminyum:{ad:'Alüminyum',yog:2.70,kg:260,vc:320,renk:[.66,.68,.7]}};
+const SHAPES={yuvarlak:{ad:'Yuvarlak',olcu:[[30],[40],[50],[60]]},kare:{ad:'Kare',olcu:[[40],[50]]},altigen:{ad:'Altıgen',olcu:[[27],[32],[41],[46]]},lama:{ad:'Lama',olcu:[[50,10],[60,20]]}};
+const SUPPLIERS=[{id:'ucuz',ad:'Ucuz Metal',f:0.85,gec:0.4,kotu:0.25},{id:'orta',ad:'Orta Metal',f:1,gec:0.12,kotu:0.05},{id:'guven',ad:'Güven Metal',f:1.15,gec:0,kotu:0}];
+function areaMM2(profil,olcu){ return profil==='yuvarlak'?Math.PI/4*olcu[0]*olcu[0]: profil==='kare'?olcu[0]*olcu[0]: profil==='altigen'?Math.sqrt(3)/2*olcu[0]*olcu[0]: olcu[0]*olcu[1]; }
+function lotKg(malzeme,profil,olcu,boy){ return areaMM2(profil,olcu)*boy*MATS[malzeme].yog/1e6; }
+function lotPrice(malzeme,profil,olcu,boy,sup){ return Math.round(lotKg(malzeme,profil,olcu,boy)*MATS[malzeme].kg*(sup?sup.f:1)); }
+function olcuTxt(profil,olcu){ return profil==='yuvarlak'?`Ø${olcu[0]}`: profil==='kare'?`□${olcu[0]}`: profil==='altigen'?`⬡${olcu[0]}`:`${olcu[0]}×${olcu[1]}`; }
+/* Çubuk kesiti: yuvarlak, kare (4 kenar), altıgen (6 kenar). apo = merkezden düz yüze, cr = merkezden köşeye. */
+function stockInfo(st){ st=st||{profil:'yuvarlak',olcu:[50]}; const a=st.olcu[0]/2; if(st.profil==='kare') return {n:4,apo:a,cr:a*Math.SQRT2,size:st.olcu[0]}; if(st.profil==='altigen') return {n:6,apo:a,cr:a/Math.cos(Math.PI/6),size:st.olcu[0]}; return {n:0,apo:a,cr:a,size:st.olcu[0]}; }
+function jobStock(j){ return j.stok||{profil:'yuvarlak',olcu:[50]}; }
+function stockTxt(st){ return st.profil==='yuvarlak'?`Ø${st.olcu[0]} yuvarlak`: st.profil==='kare'?`${st.olcu[0]}'lik kare`:`${st.olcu[0]}'lik altıgen`; }
+function lotTxt(l){ return `${MATS[l.malzeme].ad} ${SHAPES[l.profil].ad.toLowerCase()} ${olcuTxt(l.profil,l.olcu)} · ${l.boy} mm`; }
+
+/* Deneyim: işlemler bu sırayla açılır. Bir seviyeden sonrakine 100 × seviye^1,5 XP. */
+const OPS=[{id:'op.duz-tornalama',ad:'Düz tornalama',lv:1},{id:'op.pah',ad:'Pah',lv:2},{id:'op.radyus',ad:'Radyüs',lv:3},{id:'op.dis',ad:'Diş açma',lv:4},{id:'op.konik',ad:'Konik',lv:5}];
+function needXp(lv){ return Math.round(100*Math.pow(lv,1.5)); }
+function levelInfo(xp){ let lv=1, rest=xp; while(rest>=needXp(lv)){ rest-=needXp(lv); lv++; } return {lv,into:rest,need:needXp(lv)}; }
+function opOpen(id){ const o=OPS.find(x=>x.id===id); return levelInfo(G.xp).lv>=o.lv; }
 
 /* ---------- oyun durumu (kayıt için gereken her şey burada) ---------- */
-let G={money:15000,rel:50,barMM:BAR_LEN,offers:[],job:null,delivered:0,seq:1,min:8*60};  // min: oyun dakikası (gün 1, 08:00'dan)
+let G={money:15000,rel:50,xp:0,offers:[],job:null,delivered:0,seq:1,lotSeq:2,orderSeq:1,min:8*60,
+  depo:[{id:'parti.1',malzeme:'celik',profil:'yuvarlak',olcu:[50],boy:1000,tedarikci:'baslangic',kalite:'iyi',alis:950}],
+  siparisler:[]};  // min: oyun dakikası (gün 1, 08:00'dan)
 // Tezgahtaki parça. Temel modda her parça iki taraftan işlenir: 1. taraf, çevir, 2. taraf.
 let piece=null;
-function newPiece(cut){ return {stage:'cut',cut,side:1,flipped:false,sideDone:{1:false,2:false},jaw:null,ops:[],partial:false,marks:0}; }
-let mat=null, machine=null, curOp=null, speed=3, cutLen=60, jawSel=null;
+function newPiece(cut,lot){ return {stage:'cut',cut,side:1,flipped:false,sideDone:{1:false,2:false},jaw:null,ops:[],partial:false,marks:0,malzeme:lot?lot.malzeme:'celik',kalite:lot?lot.kalite:'iyi',lotId:lot?lot.id:null,stok:lot&&lot.profil?{profil:lot.profil,olcu:lot.olcu.slice()}:{profil:'yuvarlak',olcu:[50]}}; }
+let mat=null, machine=null, curOp=null, speed=3, cutLen=60, jawSel=null, sawLot=null, deskTab='isler';
+let mkt={malzeme:'celik',profil:'yuvarlak',olcu:2,boy:1000};
 let station='shop';
 
 function mult(){ return Math.max(0.5,0.25+G.rel/100); }
-function payFor(job){ const floor=barPrice(STOCK_D,job.L+2*FACE_A)+100; return Math.max(floor,Math.round(job.base*mult()/10)*10); } // zarar etmeyecek taban
+function jobMat(j){ return j.malzeme||'celik'; }
+function payFor(job){ const st=jobStock(job), floor=lotPrice(jobMat(job),st.profil,st.olcu,job.L+2*FACE_A)+100; return Math.max(floor,Math.round(job.base*mult()/10)*10); } // zarar etmeyecek taban
 function clockTxt(m){ const d=Math.floor(m/1440)+1, t=Math.floor(m)%1440; return `Gün ${d} · ${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`; }
 function hhmm(m){ const t=Math.floor(m)%1440; return `${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`; }
+function dayTime(m){ const d=Math.floor(m/1440)-Math.floor(G.min/1440); return (d<=0?'bugün':d===1?'yarın':`${d} gün sonra`)+' '+hhmm(m); }
+const THREADS=[{d:20,P:2.5},{d:24,P:3},{d:27,P:3},{d:30,P:3.5}];
+const threadH=P=>0.6134*P;
+const threadLen=st=>st.l-st.dis-3;   // diş, omuza diş kalemi sığacak kadar mesafe bırakır
 
 /* ---------- iş üretici ----------
    A tipi: en büyük çap = çubuk çapı (Ø50 gövde). Gövdeden tutulur, iki uca 2,5 mm alın payı.
-   B tipi: tüm parça çubuktan ince. Önce bir taraf işlenir, çevrilip işlenmiş çaptan yumuşak ayakla tutulur. */
+   B tipi: tüm parça çubuktan ince. Önce bir taraf işlenir, çevrilip işlenmiş çaptan yumuşak ayakla tutulur.
+   Konik ve diş yalnız açıldıktan sonra gelir; zor işlem daha çok öder. */
 const CUSTOMERS=['Yıldız Makine','Kaya Hidrolik','Demir Tarım Aletleri','Ege Pompa','Anadolu Konveyör','Usta Kalıp'];
 function makeJob(){
-  let steps, kind, name;
-  if(Math.random()<0.55){
-    kind='A'; const L=pick([45,50,55,60,65]); name=pick(['Kademeli pim','Mil ucu','Kademeli mil']);
+  const lv=levelInfo(G.xp).lv, canPah=lv>=2, canRad=lv>=3, canDis=lv>=4, canKon=lv>=5;
+  // çubuk: çoğu Ø50 yuvarlak; bazen kare (4 ayaklı ayna) ya da altıgen
+  const rs=Math.random(), stok= rs<0.15?{profil:'kare',olcu:[pick([40,50])]} : rs<0.3?{profil:'altigen',olcu:[pick([41,46])]} : {profil:'yuvarlak',olcu:[50]};
+  const si=stockInfo(stok), poly=stok.profil!=='yuvarlak', dmax=Math.min(44,2*si.apo-4);
+  const r=Math.random(); let steps, kind, name, L;
+  if(canKon&&!poly&&r<0.3){
+    kind='A'; L=pick([50,55,60,65]); name=pick(['Konik mil','Konik pim']);
+    const d2=pick([36,38,40,42,44]), d1=d2-pick([6,8,10]); steps=[{d:d1,l:pick([16,20,24].filter(v=>v<=L-14)),taper:d2}];
+  } else if(canDis&&(r<0.6||(poly&&r<0.8))){
+    const th=pick(THREADS.filter(t=>t.d<=dmax-4)); name=poly?pick(['Altıgen başlı saplama','Dişli pim']):pick(['Dişli pim','Saplama','Dişli mil']);
+    if(poly||Math.random()<0.5){ kind='A'; L=pick([50,55,60,65]); steps=[{d:th.d,l:pick([15,18,20]),dis:th.P}]; if(Math.random()<.5&&th.d+6<=dmax){ const d2=Math.min(dmax,th.d+pick([6,8,10])); steps.push({d:d2,l:Math.min(L-14,steps[0].l+pick([8,10,12]))}); } }
+    else { kind='B'; L=pick([55,60,65]); const D1=Math.min(44,th.d+pick([8,10,12])); steps=[{d:th.d,l:pick([12,15,18]),dis:th.P},{d:D1,l:L}]; }
+  } else if(poly||Math.random()<0.55){
+    kind='A'; L=pick([45,50,55,60,65]); name=poly?(stok.profil==='kare'?'Kare başlı pim':'Altıgen başlı pim'):pick(['Kademeli pim','Mil ucu','Kademeli mil']);
     const lmax=L-14;
-    if(Math.random()<0.45){ const d1=pick([24,26,28,30]), d2=Math.min(44,d1+pick([6,8,10])), l1=pick([8,10,12]), l2=Math.min(lmax,l1+pick([10,12,15])); steps=[{d:d1,l:l1},{d:d2,l:l2}]; }
-    else steps=[{d:pick([30,32,35,36,38,40,42]),l:pick([15,18,20,25,30].filter(v=>v<=lmax))}];
-    var job={L,steps};
+    if(Math.random()<0.45){ const d1=pick([24,26,28,30]), d2=Math.min(dmax,d1+pick([6,8,10])), l1=pick([8,10,12]), l2=Math.min(lmax,l1+pick([10,12,15])); steps=[{d:d1,l:l1},{d:d2,l:l2}]; }
+    else steps=[{d:pick([30,32,35,36,38,40,42].filter(v=>v<=dmax)),l:pick([15,18,20,25,30].filter(v=>v<=lmax))}];
   } else {
-    kind='B'; const L=pick([50,55,60,65]); name=pick(['Burç pimi','Bağlantı pimi','Mil']);
+    kind='B'; L=pick([50,55,60,65]); name=pick(['Burç pimi','Bağlantı pimi','Mil']);
     const D1=pick([36,38,40,42,44]), d1=D1-pick([6,8,10]), l1=pick([10,12,15]);
-    steps=[{d:d1,l:l1},{d:D1,l:L}]; var job={L,steps};
+    steps=[{d:d1,l:l1},{d:D1,l:L}];
   }
-  const pah=pick([0,1,1,2]);
-  const base=1300+steps.length*450+(kind==='B'?400:0)+(pah?250:0)+Math.round(rnd(-1,1)*10)*20;
-  return {id:G.seq++,name,cust:pick(CUSTOMERS),L:job.L,steps,pah,base,kind,qty:1,time:pick([150,180,210,240]),due:0};
+  const s0=steps[0]; let pah=0, radius=0;
+  if(!s0.taper){ const e=Math.random(); if(canRad&&!s0.dis&&e<0.35) radius=pick([2,3]); else if(canPah&&e<0.75) pah=pick([1,1,2]); }
+  const dis=!!s0.dis, kon=!!s0.taper;
+  const malzeme=Math.random()<0.3?'aluminyum':'celik';
+  const base=1300+steps.length*450+(kind==='B'?400:0)+(pah?250:0)+(radius?300:0)+(dis?700:0)+(kon?500:0)+(poly?250:0)+(malzeme==='aluminyum'?300:0)+Math.round(rnd(-1,1)*10)*20;
+  return {id:G.seq++,name,cust:pick(CUSTOMERS),L,steps,pah,radius,base,kind,malzeme,stok,qty:1,time:malzeme==='aluminyum'||poly?0:pick([150,180,210,240]),due:0};
 }
 function refillOffers(){ while(G.offers.length<3) G.offers.push(makeJob()); }
 function recCut(job){ return job.L+2*FACE_A; }
+function jobXp(j){ const s0=j.steps[0]; return 50+(j.pah?20:0)+(j.radius?30:0)+(s0.dis?60:0)+(s0.taper?50:0)+(j.kind==='B'?15:0); }
+function jobOps(j){ const s0=j.steps[0], o=['düz tornalama']; if(j.pah)o.push('pah'); if(j.radius)o.push('radyüs'); if(s0.dis)o.push('diş'); if(s0.taper)o.push('konik'); return o; }
 
-/* ---------- teknik resim (SVG) ---------- */
+/* ---------- teknik resim (SVG): sadece iş alırken gösterilir ---------- */
 function drawingSVG(job,w){
   w=w||300; const h=Math.round(w*0.74);
-  const L=job.L, R=STOCK_D/2, c=job.pah, n=job.steps.filter(s=>s.l<L).length, A=FACE_A, cut=recCut(job);
+  const st=jobStock(job), si=stockInfo(st), L=job.L, R=si.apo, c=job.pah, rad=job.radius||0, n=job.steps.filter(s=>s.l<L).length, A=FACE_A, cut=recCut(job), s0=job.steps[0];
   const top=26+n*15, bot=30, padX=16;
-  const sc=Math.min((w-2*padX)/cut,(h-top-bot)/STOCK_D);
+  const sc=Math.min((w-2*padX-(si.n?40:0))/cut,(h-top-bot)/(2*R));
   const x0=(w+L*sc)/2, cy=top+R*sc;
   const X=z=>x0+z*sc, Y=r=>cy-r*sc, Yb=r=>cy+r*sc;
-  const segs=job.steps.concat(job.steps[job.steps.length-1].l<L?[{d:STOCK_D,l:L}]:[]);
+  const segs=job.steps.concat(job.steps[job.steps.length-1].l<L?[{d:2*R,l:L,body:true}]:[]);
   const pts=[]; let zc=0;
-  segs.forEach((sg,i)=>{ const r=sg.d/2; if(i===0){ if(c) pts.push([0,r-c],[-c,r]); else pts.push([0,r]); } else pts.push([zc,r]); pts.push([-sg.l,r]); zc=-sg.l; });
+  segs.forEach((sg,i)=>{ const r=sg.d/2, rEnd=(sg.taper||sg.d)/2; if(i===0){ if(c) pts.push([0,r-c],[-c,r]); else if(rad){ for(let k=0;k<=8;k++){ const an=k/8*Math.PI/2; pts.push([-rad+rad*Math.cos(an),r-rad+rad*Math.sin(an)]); } } else pts.push([0,r]); } else pts.push([zc,r]); pts.push([-sg.l,rEnd]); zc=-sg.l; });
   const tp=pts.map(p=>[X(p[0]),Y(p[1])]), bp=pts.slice().reverse().map(p=>[X(p[0]),Yb(p[1])]);
   const d='M'+tp.concat(bp).map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')+' Z';
   const ink='#1d2126', blue='#0b4f8a', red='#c1121f';
   let s=`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,sans-serif">`;
-  // ham çubuk (kesim boyu) kesikli
   s+=`<rect x="${X(-L-A)}" y="${Y(R)}" width="${(cut)*sc}" height="${2*R*sc}" fill="none" stroke="#8a8f96" stroke-dasharray="4 3"/>`;
   s+=`<path d="${d}" fill="#d9dde2" stroke="${ink}" stroke-width="1.5" stroke-linejoin="round"/>`;
-  segs.slice(0,-1).forEach(sg=>{ s+=`<line x1="${X(-sg.l)}" x2="${X(-sg.l)}" y1="${Y(sg.d/2)}" y2="${Yb(sg.d/2)}" stroke="${ink}"/>`; });
-  if(c) s+=`<line x1="${X(-c)}" x2="${X(-c)}" y1="${Y(job.steps[0].d/2)}" y2="${Yb(job.steps[0].d/2)}" stroke="${ink}" stroke-width=".6"/>`;
+  if(s0.dis){ const rm=(s0.d-2*threadH(s0.dis))/2, lt=threadLen(s0); s+=`<path d="M${X(0)} ${Y(rm)}H${X(-lt)}M${X(0)} ${Yb(rm)}H${X(-lt)}" stroke="${ink}" stroke-width=".8" stroke-dasharray="3 2"/>`; }
+  segs.slice(0,-1).forEach(sg=>{ const re=(sg.taper||sg.d)/2; s+=`<line x1="${X(-sg.l)}" x2="${X(-sg.l)}" y1="${Y(re)}" y2="${Yb(re)}" stroke="${ink}"/>`; });
+  if(c) s+=`<line x1="${X(-c)}" x2="${X(-c)}" y1="${Y(s0.d/2)}" y2="${Yb(s0.d/2)}" stroke="${ink}" stroke-width=".6"/>`;
   s+=`<line x1="${X(-L-A)-6}" x2="${X(A)+6}" y1="${cy}" y2="${cy}" stroke="${red}" stroke-width=".8" stroke-dasharray="10 3 2 3"/>`;
-  segs.forEach((sg,i)=>{ const zA=i?-segs[i-1].l:0, xm=(X(zA)+X(-sg.l))/2, fs=Math.min(13,Math.max(9,(X(zA)-X(-sg.l))*0.7));
-    s+=`<text transform="translate(${(xm+fs*0.36).toFixed(1)} ${cy-4}) rotate(-90)" font-size="${fs.toFixed(1)}" font-weight="700" fill="${blue}">Ø${sg.d}</text>`; });
-  const dim=(xa,xb,y,t,col)=>`<line x1="${xa}" x2="${xb}" y1="${y}" y2="${y}" stroke="${col||blue}" stroke-width=".9"/><path d="M${xa} ${y-4}v8M${xb} ${y-4}v8" stroke="${col||blue}"/><text x="${(xa+xb)/2}" y="${y-3}" text-anchor="middle" font-size="11" font-weight="600" fill="${col||blue}">${t}</text>`;
+  segs.forEach((sg,i)=>{ const zA=i?-segs[i-1].l:0, xm=(X(zA)+X(-sg.l))/2, fs=Math.min(13,Math.max(9,(X(zA)-X(-sg.l))*0.6));
+    const t=sg.dis?`M${sg.d}×${sg.dis}`:sg.taper?`Ø${sg.d}→${sg.taper}`:sg.body&&si.n?olcuTxt(st.profil,st.olcu):`Ø${sg.d}`;
+    s+=`<text transform="translate(${(xm+fs*0.36).toFixed(1)} ${cy-4}) rotate(-90)" font-size="${fs.toFixed(1)}" font-weight="700" fill="${blue}">${t}</text>`; });
+  const dim=(xa,xb,y,t)=>`<line x1="${xa}" x2="${xb}" y1="${y}" y2="${y}" stroke="${blue}" stroke-width=".9"/><path d="M${xa} ${y-4}v8M${xb} ${y-4}v8" stroke="${blue}"/><text x="${(xa+xb)/2}" y="${y-3}" text-anchor="middle" font-size="11" font-weight="600" fill="${blue}">${t}</text>`;
   s+=dim(X(-L),X(0),Yb(R)+20,L);
   job.steps.filter(sg=>sg.l<L).forEach((sg,i)=>{ s+=dim(X(-sg.l),X(0),top-6-(n-1-i)*15,sg.l); });
-  s+=`<text x="${X(-L-A)}" y="13" font-size="11" font-weight="700" fill="#5d636b">Kesim boyu ${cut} mm</text>`;
-  if(c) s+=`<text x="${X(0)+2}" y="${Yb(job.steps[0].d/2)+12}" text-anchor="end" font-size="10.5" font-weight="600" fill="${red}">${c}×45°</text>`;
+  s+=`<text x="${X(-L-A)}" y="13" font-size="11" font-weight="700" fill="#5d636b">Kesim boyu ${cut} mm · ${MATS[jobMat(job)].ad} ${olcuTxt(st.profil,st.olcu)}</text>`;
+  if(c) s+=`<text x="${X(0)+2}" y="${Yb(s0.d/2)+12}" text-anchor="end" font-size="10.5" font-weight="600" fill="${red}">${c}×45°</text>`;
+  if(rad) s+=`<text x="${X(0)+2}" y="${Yb(s0.d/2)+12}" text-anchor="end" font-size="10.5" font-weight="600" fill="${red}">R${rad}</text>`;
+  if(si.n){ // uçtan görünüş: kare / altıgen kesit
+    const cx=w-24, cyy=top+16, rr=17, pp=[]; for(let k=0;k<si.n;k++){ const an=Math.PI/si.n+k*2*Math.PI/si.n; pp.push((cx+rr*Math.cos(an)).toFixed(1)+','+(cyy+rr*Math.sin(an)).toFixed(1)); }
+    s+=`<polygon points="${pp.join(' ')}" fill="#d9dde2" stroke="${ink}" stroke-width="1.2"/><circle cx="${cx}" cy="${cyy}" r="${(rr*Math.cos(Math.PI/si.n)*s0.d/(2*si.apo)).toFixed(1)}" fill="none" stroke="${blue}" stroke-dasharray="2 2"/><text x="${cx}" y="${cyy+rr+13}" text-anchor="middle" font-size="10" font-weight="700" fill="${blue}">${st.profil==='kare'?'Kare ':'Altıgen '}${st.olcu[0]}</text>`;
+  }
   return s+'</svg>';
 }
 
@@ -369,7 +452,7 @@ function drawingSVG(job,w){
 const THREE=window.THREE;
 let renderer,scene,cam,clock;
 let spin,workFrame,partMesh,partGeo,chuckGroup,toolGroup,droCtx,droTex,sawArm,barMesh,pieceMesh,stopBlock,trayPiece,clampedGhost;
-let chips,chipData,chipN=500,chipI=0;
+let chips,chipData,chipN=500,chipI=0,turnIns=null,threadIns=null;
 const SEG=48;
 const SPINDLE={y:1150,z:-1800,jawX:-520};
 const SAW={x:-3050,y:860,z:-450};
@@ -481,22 +564,22 @@ function buildLathe(){
   buildChuck(); placeWork(40);
   buildTool();
 }
-function buildChuck(gr,jaw){
+function buildChuck(gr,jaw,nj){
   chuckGroup.clear();
   const steel=M(0x9aa0a8,{metalness:.65,roughness:.35}), dk=M(0x3b4047,{metalness:.4,roughness:.5});
   const jm= jaw==='yumusak'? M(0xd6d9dd,{metalness:.7,roughness:.3}) : dk;   // yumuşak ayak: alüminyum renkli
   cylX(115,95,steel,-12-47,0,0,chuckGroup,48);
   cylX(118,8,dk,-12-2,0,0,chuckGroup,48);
   const jr=gr||STOCK_D/2;
-  for(let k=0;k<3;k++){
-    const a=k*2*Math.PI/3; const j=new THREE.Group(); j.rotation.x=a; chuckGroup.add(j);
+  nj=nj||3; for(let k=0;k<nj;k++){
+    const a=k*2*Math.PI/nj+(nj===4?Math.PI/4:nj===3&&mat&&mat.poly&&mat.poly.n===6?Math.PI/6:0); const j=new THREE.Group(); j.rotation.x=a; chuckGroup.add(j);
     box(GRIP,26,24,jm,-GRIP/2,jr+13,0,j); box(30,16,26,steel,-GRIP-15,jr+30,0,j);
   }
 }
 function placeWork(protrusion){ workFrame.position.set(SPINDLE.jawX+protrusion,SPINDLE.y,SPINDLE.z); chuckGroup.position.x=-protrusion; }
 
 /* parça ağı: her Z örneği bir halka */
-let ringsN=0,cosA=[],sinA=[];
+let ringsN=0,cosA=[],sinA=[],polyLim=[],polyN=[];
 function buildPart(){
   if(partMesh){ spin.remove(partMesh); partGeo.dispose(); }
   const n=mat.n; ringsN=n+4; const vc=ringsN*SEG;
@@ -507,7 +590,9 @@ function buildPart(){
   const idx=new Uint32Array((ringsN-1)*SEG*6); let q=0;
   for(let k=0;k<ringsN-1;k++)for(let j=0;j<SEG;j++){const a=k*SEG+j,b=k*SEG+(j+1)%SEG,c=(k+1)*SEG+j,d=(k+1)*SEG+(j+1)%SEG; idx[q++]=a;idx[q++]=b;idx[q++]=d;idx[q++]=a;idx[q++]=d;idx[q++]=c;}
   partGeo.setIndex(new THREE.BufferAttribute(idx,1));
-  cosA=[];sinA=[]; for(let j=0;j<SEG;j++){cosA.push(Math.cos(j/SEG*2*Math.PI));sinA.push(Math.sin(j/SEG*2*Math.PI));}
+  cosA=[];sinA=[]; polyLim=[]; polyN=[]; const pn=mat.poly?mat.poly.n:0, apo=mat.poly?mat.poly.apo:0;
+  for(let j=0;j<SEG;j++){ const th=j/SEG*2*Math.PI; cosA.push(Math.cos(th));sinA.push(Math.sin(th));
+    if(pn){ const sec=2*Math.PI/pn, k=Math.floor(th/sec), mid=(k+.5)*sec, d=th-mid; polyLim.push(apo/Math.cos(d)); polyN.push([Math.cos(mid),Math.sin(mid)]); } else { polyLim.push(1e9); polyN.push([0,0]); } }
   partMesh=new THREE.Mesh(partGeo,new THREE.MeshStandardMaterial({vertexColors:true,metalness:.55,roughness:.32}));
   partMesh.castShadow=true; spin.add(partMesh);
   updateRings(0,ringsN-1,true);
@@ -527,15 +612,18 @@ function updateRings(lo,hi,all){
   const p=P.array,nn=N.array,c=C.array;
   for(let k=lo;k<=hi;k++){
     const [z,r,nz,nr,i]=ringInfo(k);
-    const cut=i>=0&&mat.r[i]<mat.r0[i]-0.004, mark=i>=0&&mat.iz[i], todo=i>=0&&mat.tgt&&mat.r[i]>mat.tgt[i]+0.05;
+    const mark=i>=0&&mat.iz[i], rc=(piece&&MATS[piece.malzeme]||MATS.celik).renk;
     for(let j=0;j<SEG;j++){
       const o=(k*SEG+j)*3, cs=cosA[j], sn=sinA[j];
-      p[o]=z; p[o+1]=r*cs; p[o+2]=r*sn;
-      nn[o]=nz; nn[o+1]=nr*cs; nn[o+2]=nr*sn;
+      // kare / altıgen çubuk: kesit = çokgen ∩ daire(r)
+      const lim=polyLim[j], rr=Math.min(r,lim), flat=r>lim+1e-4;
+      const cut=i>=0&&rr<Math.min(mat.r0[i],lim)-0.004, todo=i>=0&&mat.tgt&&rr>mat.tgt[i]+0.05;
+      p[o]=z; p[o+1]=rr*cs; p[o+2]=rr*sn;
+      if(flat&&nr>0.5){ nn[o]=0; nn[o+1]=polyN[j][0]; nn[o+2]=polyN[j][1]; } else { nn[o]=nz; nn[o+1]=nr*cs; nn[o+2]=nr*sn; }
       if(mark&&Math.cos(3*j/SEG*2*Math.PI)>0.82){ c[o]=.14;c[o+1]=.14;c[o+2]=.15; }
       else if(todo){ const f=.85+.15*Math.cos(3*j/SEG*2*Math.PI); c[o]=.2*f;c[o+1]=.78*f;c[o+2]=.34*f; }
       else if(cut){ c[o]=.86;c[o+1]=.88;c[o+2]=.9; }
-      else { const f=.82+.18*Math.max(0,Math.cos(3*j/SEG*2*Math.PI)); c[o]=.36*f;c[o+1]=.33*f;c[o+2]=.31*f; }
+      else { const f=.82+.18*Math.max(0,Math.cos(3*j/SEG*2*Math.PI)); c[o]=rc[0]*f;c[o+1]=rc[1]*f;c[o+2]=rc[2]*f; }
     }
   }
   if(!all){ const off=lo*SEG*3, cnt=(hi-lo+1)*SEG*3; [P,N,C].forEach(a=>{a.updateRange.offset=off;a.updateRange.count=cnt;}); }
@@ -552,7 +640,10 @@ function buildTool(){
   const p1=[e[0]+L*Math.cos(5*d2r),e[1]+L*Math.sin(5*d2r)], p3=[s0[0]+L*Math.cos(85*d2r),s0[1]+L*Math.sin(85*d2r)], p2=[p1[0]+L*Math.cos(85*d2r),p1[1]+L*Math.sin(85*d2r)];
   sh.moveTo(pts[0][0],pts[0][1]); pts.slice(1).forEach(p=>sh.lineTo(p[0],p[1])); sh.lineTo(p1[0],p1[1]); sh.lineTo(p2[0],p2[1]); sh.lineTo(p3[0],p3[1]); sh.closePath();
   const g=new THREE.ExtrudeGeometry(sh,{depth:4.8,bevelEnabled:false}); g.translate(0,0,-2.4);
-  const ins=new THREE.Mesh(g,M(0x2b2e33,{metalness:.5,roughness:.35})); ins.castShadow=true; toolGroup.add(ins);
+  const ins=new THREE.Mesh(g,M(0x2b2e33,{metalness:.5,roughness:.35})); ins.castShadow=true; toolGroup.add(ins); turnIns=ins;
+  const ts=new THREE.Shape(); ts.moveTo(0,0); ts.lineTo(4.6,8); ts.lineTo(-4.6,8); ts.closePath();
+  const tg=new THREE.ExtrudeGeometry(ts,{depth:4,bevelEnabled:false}); tg.translate(0,0,-2);
+  threadIns=new THREE.Mesh(tg,M(0xc9a227,{metalness:.6,roughness:.3})); threadIns.visible=false; toolGroup.add(threadIns);
   box(20,62,20,M(0x4a5560,{metalness:.5,roughness:.4}),15,40,0,toolGroup);
   box(60,40,60,M(0x5d6670,{metalness:.4,roughness:.45}),20,90,0,toolGroup);
   const tur=new THREE.Mesh(new THREE.CylinderGeometry(150,150,120,10),M(0xb9bdc2,{metalness:.5,roughness:.4}));
@@ -590,10 +681,10 @@ function buildSaw(){
 }
 function updateBarMesh(){
   const z=SAW.z+20, y=826;
-  const len=Math.max(1,G.barMM);
+  const sl=(typeof G!=='undefined'&&G.depo)?G.depo.find(l=>l.id===sawLot)||G.depo[0]:null; const len=Math.max(1,sl?Math.min(sl.boy,1500):0);
   // çubuğun sağ ucu bıçakta veya dayamada (kesim boyu kadar ileride)
   const right=SAW.x+(sawFeed?cutLen:0);
-  barMesh.scale.x=len; barMesh.position.set(right-len/2,y,z); barMesh.visible=G.barMM>0;
+  barMesh.scale.x=len; barMesh.position.set(right-len/2,y,z); barMesh.visible=!!sl&&sl.boy>0; if(sl){ const c=MATS[sl.malzeme].renk; barMesh.material.color.setRGB(c[0]*1.3,c[1]*1.3,c[2]*1.3); }
   stopBlock.position.x=SAW.x+cutLen+10;
 }
 let sawFeed=false, sawAnim=null;
@@ -679,7 +770,7 @@ function drawDRO(){
   c.fillStyle='#f2c200'; c.font='500 22px IBM Plex Mono, monospace';
   c.fillText('S '+String(rpm).padStart(5)+' dev/dk',30,160); c.fillText('F '+(st.F||0).toFixed(2)+' mm/dev',30,196);
   c.fillStyle=machine&&machine.running?'#7fe0a0':'#a7adb4'; c.fillText(machine&&machine.running?'ÇALIŞIYOR':'HAZIR',30,250);
-  c.fillStyle='#a7adb4'; c.font='18px IBM Plex Mono, monospace'; c.fillText('T01  KABA KALEM R0.8',30,290);
+  c.fillStyle='#a7adb4'; c.font='18px IBM Plex Mono, monospace'; c.fillText(st.tool===3?'T03  DIS KALEMI 60':'T01  KABA KALEM R0.8',30,290);
   droTex.needsUpdate=true;
 }
 
@@ -696,7 +787,11 @@ function renderTop(){
   $('money').textContent=TL(G.money);
   $('relFill').style.width=G.rel+'%';
   $('relTxt').textContent=`${Math.round(G.rel)} · 2.000 ₺'lik iş ${TL(2000*mult())} öder`;
-  $('stockTxt').textContent=`Ø50 · ${G.barMM} mm`;
+  const kg=G.depo.reduce((t,l)=>t+lotKg(l.malzeme,l.profil,l.olcu,l.boy),0);
+  $('stockTxt').innerHTML=`${G.depo.length} parti<em class="kgp"> · ${fmt(kg,1)} kg</em>`;
+  const li=levelInfo(G.xp), nx=OPS.find(o=>o.lv>li.lv);
+  $('lvlTxt').textContent=`Seviye ${li.lv}`; $('xpFill').style.width=Math.round(li.into/li.need*100)+'%';
+  $('xpTxt').textContent=`${li.into}/${li.need} XP${nx?' · sonra: '+nx.ad:''}`;
   $('clock').textContent=clockTxt(G.min);
 }
 function jobSteps(){
@@ -712,7 +807,7 @@ function renderJob(force){
   const key=[j.id,left,nowI,Math.round(G.rel)].join();
   if(key===jobKey&&!force) return; jobKey=key;
   el.hidden=false;
-  el.innerHTML=`<h3>${j.name} · İş no ${j.id}</h3><div class="sub">${j.cust} · Ödeme ${TL(payFor(j))}</div>
+  el.innerHTML=`<h3>${j.name} · İş no ${j.id}</h3><div class="sub">${j.cust} · ${stockTxt(jobStock(j))} ${MATS[jobMat(j)].ad.toLowerCase()} · Ödeme ${TL(payFor(j))}</div>
   <div class="sub ${late?'no':left<30?'wa':''}">Teslim ${hhmm(j.due)} · ${late?`${-left} dk gecikti`:`${left} dk kaldı`}</div>
   <div class="sub jnext">Sıradaki: ${steps[nowI]?steps[nowI][0]:''}</div>
   <ol>${steps.map((s,i)=>`<li class="${s[1]?'ok':i===nowI?'now':''}">${s[0]}</li>`).join('')}</ol>`;
@@ -722,11 +817,11 @@ function numIn(id,val,unit,min,max){ return `<span class="step"><button class="b
 
 /* Bir tarafı bağlarken ayakların tutacağı yüzey */
 function gripInfo(side){
-  const j=G.job, cut=piece.cut, a=FACE_A;
-  if(side===1) return {jawZ:-cut+GRIP, r:STOCK_D/2, raw:true, txt:'ham Ø50 çubuk yüzeyi'};
-  if(j.kind==='A'){ const lmax=Math.max(...j.steps.map(s=>s.l)); return {jawZ:lmax+GRIP-cut+a, r:STOCK_D/2, raw:true, txt:'ham Ø50 gövde'}; }
+  const j=G.job, cut=piece.cut, a=FACE_A, st=jobStock(j), si=stockInfo(st), body=si.n?stockTxt(st):'Ø50 çubuk';
+  if(side===1) return {jawZ:-cut+GRIP, r:si.apo, raw:true, nj:si.n===4?4:3, txt:`ham ${body} yüzeyi`+(si.n===4?' (4 ayaklı ayna)':'')};
+  if(j.kind==='A'){ const lmax=Math.max(...j.steps.map(s=>s.l)); return {jawZ:lmax+GRIP-cut+a, r:si.apo, raw:true, nj:si.n===4?4:3, txt:`ham ${body} gövde`}; }
   const D1=j.steps[j.steps.length-1].d, l1=j.steps[0].l;
-  return {jawZ:l1+GRIP-cut+a, r:D1/2, raw:false, txt:`1. tarafta işlenmiş Ø${D1} yüzey`};
+  return {jawZ:l1+GRIP-cut+a, r:D1/2, raw:false, nj:3, txt:`1. tarafta işlenmiş Ø${D1} yüzey`};
 }
 
 function renderPanel(){
@@ -734,18 +829,35 @@ function renderPanel(){
   const busy=machine&&machine.running;
   if(station==='shop'){
     h=`<h2>Atölyeye hoş geldin</h2><p>Telefondan iş al, çubuğu testerede kes, tornaya bağla ve Başlat'a bas. Parça iki taraftan işlenir. Zamanında ve doğru teslim edersen güvenilirliğin artar, işler daha çok öder.</p>
-    <div class="row"><button class="btn pri" data-go="desk">Telefona git</button>${G.job?`<button class="btn" data-go="saw">Testereye git</button>`:''}</div>`;
+    <div class="row"><button class="btn pri" data-go="desk">Telefona git</button>${G.job?`<button class="btn" data-go="saw">Testereye git</button>`:''}<button class="btn" id="endDay">Dükkânı kapat, sabaha geç</button></div>
+    <p>Açık işlemler: ${OPS.filter(o=>opOpen(o.id)).map(o=>o.ad).join(', ')}.${(n=>n?` Sonraki: ${n.ad} (seviye ${n.lv}).`:'')(OPS.find(o=>!opOpen(o.id)))}</p>`;
   } else if(station==='desk'){
-    if(G.job){ h=`<h2>Telefon</h2><p>Elinde aktif bir iş var: ${G.job.name} (iş no ${G.job.id}). Önce onu teslim et.</p>`; }
-    else { refillOffers(); h=`<h2>Gelen iş teklifleri</h2><p>Birini seç. Ödeme güvenilirlik barına göre hesaplanır.</p><div class="offers">${G.offers.map((o,i)=>`<div class="offer"><b>${o.name}</b><small>${o.cust} · teslim süresi ${o.time} dk</small>${drawingSVG(o,240)}<span class="pay">${TL(payFor(o))}</span><small>Taban ${TL(o.base)} · ${o.kind==='A'?'gövdeden tutulur':'çevrilip işlenmiş çaptan tutulur'}${o.pah?' · pah':''}</small><button class="btn pri" data-take="${i}">İşi al</button></div>`).join('')}</div>`; }
-    const kg=barKg(STOCK_D,BAR_LEN);
-    h+=`<div class="row" style="margin-top:12px"><span class="lbl">Malzeme: ${MAT_NAME.celik} Ø50 × 1 m · ${fmt(kg,1)} kg × ${PRICE_KG.celik} ₺/kg</span><button class="btn" id="buyBar">Sipariş ver · ${TL(barPrice(STOCK_D,BAR_LEN))}</button></div>`;
+    h=`<div class="row tabs">${[['isler','İş teklifleri'],['malzeme','Malzeme siparişi'],['depo','Depo']].map(t=>`<button class="chip ${deskTab===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
+    if(deskTab==='isler'){
+      if(G.job){ h+=`<p>Elinde aktif bir iş var: ${G.job.name} (iş no ${G.job.id}). Önce onu teslim et.</p>`; }
+      else { refillOffers(); h+=`<p>Birini seç. Ödeme güvenilirlik barına göre hesaplanır.</p><div class="offers">${G.offers.map((o,i)=>`<div class="offer"><b>${o.name}</b><small>${o.cust} · ${stockTxt(jobStock(o))} ${MATS[jobMat(o)].ad.toLowerCase()} · ${o.time?`teslim süresi ${o.time} dk`:'teslim yarın 17:00'}</small>${drawingSVG(o,240)}<span class="pay">${TL(payFor(o))}</span><small>${jobOps(o).join(', ')} · +${jobXp(o)} XP · ${o.kind==='A'?'gövdeden tutulur':'çevrilip işlenmiş çaptan tutulur'}</small><button class="btn pri" data-take="${i}">İşi al</button></div>`).join('')}</div>`; }
+    } else if(deskTab==='malzeme'){
+      const sh=SHAPES[mkt.profil], olcu=sh.olcu[Math.min(mkt.olcu,sh.olcu.length-1)];
+      h+=`<p>Ham malzeme ertesi sabah 08:00'de gelir. Fiyat malzeme türü ve kiloya göre. Ucuz tedarikçi gecikebilir veya kalitesiz gönderebilir.</p>
+      <div class="row"><span class="lbl">Malzeme</span>${Object.keys(MATS).map(k=>`<button class="chip ${mkt.malzeme===k?'on':''}" data-mm="${k}">${MATS[k].ad}</button>`).join('')}</div>
+      <div class="row"><span class="lbl">Şekil</span>${Object.keys(SHAPES).map(k=>`<button class="chip ${mkt.profil===k?'on':''}" data-mp="${k}">${SHAPES[k].ad}</button>`).join('')}</div>
+      <div class="row"><span class="lbl">Ölçü</span>${sh.olcu.map((o,i)=>`<button class="chip ${mkt.olcu===i?'on':''}" data-mo="${i}">${olcuTxt(mkt.profil,o)}</button>`).join('')}</div>
+      <div class="row"><span class="lbl">Boy</span>${[1000,2000,3000].map(b=>`<button class="chip ${mkt.boy===b?'on':''}" data-mb="${b}">${b/1000} m</button>`).join('')}<span class="lbl">${fmt(lotKg(mkt.malzeme,mkt.profil,olcu,mkt.boy),1)} kg × ${MATS[mkt.malzeme].kg} ₺/kg</span></div>
+      ${mkt.profil!=='yuvarlak'?`<p class="wa">Torna şimdilik sadece yuvarlak çubuk işliyor. Kare ve lama depoda saklanır.</p>`:''}
+      <div class="offers">${SUPPLIERS.map(sp=>`<div class="offer"><b>${sp.ad}</b><span class="pay">${TL(lotPrice(mkt.malzeme,mkt.profil,olcu,mkt.boy,sp))}</span><small>${sp.gec?`%${Math.round(sp.gec*100)} gecikme riski`:'Zamanında gelir'} · ${sp.kotu?`%${Math.round(sp.kotu*100)} kalitesiz malzeme riski`:'Kalite garantili'}</small><button class="btn pri" data-order="${sp.id}">Sipariş ver</button></div>`).join('')}</div>
+      ${G.siparisler.length?`<p><b>Yoldaki siparişler</b></p>`+G.siparisler.map(o=>`<p>${lotTxt(o.lot)} · ${SUPPLIERS.find(x=>x.id===o.tedarikci).ad} · geliş ${dayTime(o.varis)}</p>`).join(''):''}`;
+    } else {
+      h+=G.depo.length?`<p>Raftaki malzeme partileri:</p>`+G.depo.map(l=>`<p>${lotTxt(l)} · ${fmt(lotKg(l.malzeme,l.profil,l.olcu,l.boy),1)} kg${l.kalite==='kotu'?' · <span class="wa">kalitesiz</span>':''}</p>`).join(''):`<p>Depo boş. Malzeme siparişi ver.</p>`;
+      if(G.siparisler.length) h+=`<p><b>Yolda:</b> ${G.siparisler.map(o=>`${lotTxt(o.lot)} (${dayTime(o.varis)})`).join(' · ')}</p>`;
+    }
   } else if(station==='saw'){
     if(!G.job){ h=`<h2>Yatay testere</h2><p>Önce telefondan bir iş al.</p><div class="row"><button class="btn pri" data-go="desk">Telefona git</button></div>`; }
     else if(piece){ h=`<h2>Yatay testere</h2><p>Kesilmiş parça hazır (${piece.cut} mm). Tornaya götür.</p><div class="row"><button class="btn pri" data-go="lathe">Tornaya git</button></div>`; }
-    else { h=`<h2>Yatay testere: çubuğu kes</h2><p>Çizimdeki kesim boyu ${recCut(G.job)} mm: parça boyu ${G.job.L} mm, önde ve arkada ${fmt(FACE_A)} mm alın payı.</p>
+    else { const lots=sawLots(); if(!lots.find(l=>l.id===sawLot)) sawLot=lots[0]?lots[0].id:null; updateBarMesh();
+      h=`<h2>Yatay testere: çubuğu kes</h2><p>Çizimdeki kesim boyu ${recCut(G.job)} mm: parça boyu ${G.job.L} mm, önde ve arkada ${fmt(FACE_A)} mm alın payı.</p>
+      ${lots.length?`<div class="row"><span class="lbl">Parti</span>${lots.map(l=>`<button class="chip ${sawLot===l.id?'on':''}" data-lot="${l.id}">${olcuTxt(l.profil,l.olcu)} ${MATS[l.malzeme].ad.toLowerCase()} · ${l.boy} mm${l.kalite==='kotu'?' · kalitesiz':''}</button>`).join('')}</div>
       <div class="row"><span class="lbl">Kesim boyu</span>${numIn('cut',cutLen,'mm',20,300)}<button class="btn pri" id="doCut" ${sawAnim?'disabled':''}>Kes</button></div>
-      <p>Raftaki çubuk: ${G.barMM} mm. Testere ağzı ${KERF} mm talaş alır.</p>`; }
+      <p>Testere ağzı ${KERF} mm talaş alır.</p>`:`<p class="wa">Rafta bu iş için ${stockTxt(jobStock(G.job))} ${MATS[jobMat(G.job)].ad.toLowerCase()} çubuk yok. Telefondan malzeme siparişi ver.</p><div class="row"><button class="btn pri" id="toMarket">Malzeme siparişine git</button></div>`}`; }
   } else if(station==='lathe'){
     if(!piece){ h=`<h2>CNC torna</h2><p>Bağlanacak parça yok. ${G.job?'Testerede kes.':'Önce bir iş al.'}</p><div class="row"><button class="btn pri" data-go="${G.job?'saw':'desk'}">${G.job?'Testereye git':'Telefona git'}</button></div>`; }
     else {
@@ -778,8 +890,16 @@ function codeHTML(code,cur){ return code.split('\n').map((l,i)=>`<span${i===cur?
 $('panel').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.go) return goView(b.dataset.go);
-  if(b.dataset.take!==undefined){ G.job=G.offers.splice(+b.dataset.take,1)[0]; G.job.due=G.min+G.job.time; cutLen=recCut(G.job); toast(`İş alındı: ${G.job.name}. Teslim saati ${hhmm(G.job.due)}.`,'good'); save(); return goView('saw'); }
-  if(b.id==='buyBar'){ const pr=barPrice(STOCK_D,BAR_LEN); if(G.money<pr) return toast('Kasada yeterli para yok.','bad'); G.money-=pr; G.barMM+=BAR_LEN; toast('Çubuk geldi, rafa kondu (+1000 mm).','good'); updateBarMesh(); save(); return renderPanel(); }
+  if(b.dataset.take!==undefined){ G.job=G.offers.splice(+b.dataset.take,1)[0]; G.job.due=G.job.time?G.min+G.job.time:(Math.floor(G.min/1440)+1)*1440+17*60; cutLen=recCut(G.job); toast(`İş alındı: ${G.job.name}. Teslim saati ${hhmm(G.job.due)}.`,'good'); save(); return goView('saw'); }
+  if(b.dataset.tab){ deskTab=b.dataset.tab; return renderPanel(); }
+  if(b.dataset.mm){ mkt.malzeme=b.dataset.mm; return renderPanel(); }
+  if(b.dataset.mp){ mkt.profil=b.dataset.mp; mkt.olcu=0; if(mkt.profil==='yuvarlak') mkt.olcu=2; return renderPanel(); }
+  if(b.dataset.mo){ mkt.olcu=+b.dataset.mo; return renderPanel(); }
+  if(b.dataset.mb){ mkt.boy=+b.dataset.mb; return renderPanel(); }
+  if(b.dataset.order) return placeOrder(b.dataset.order);
+  if(b.dataset.lot){ sawLot=b.dataset.lot; updateBarMesh(); return renderPanel(); }
+  if(b.id==='toMarket'){ deskTab='malzeme'; const jm=jobMat(G.job); mkt={malzeme:jm,profil:'yuvarlak',olcu:2,boy:1000}; return goView('desk'); }
+  if(b.id==='endDay') return endDay();
   const inc=b.dataset.inc, dec=b.dataset.dec;
   if(inc||dec){ const inp=$('in_'+(inc||dec)); inp.value=Math.max(+inp.min,Math.min(+inp.max,(parseInt(inp.value)||0)+(inc?1:-1))); inp.dispatchEvent(new Event('input',{bubbles:true})); return; }
   if(b.id==='doCut') return startCut();
@@ -807,7 +927,8 @@ $('nav').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b)
 /* ---------- testere ---------- */
 function startCut(){
   if(sawAnim||piece) return;
-  if(G.barMM<cutLen) return toast('Çubuk yetmiyor. Telefondan malzeme sipariş et.','bad');
+  const lot=G.depo.find(l=>l.id===sawLot); if(!lot) return toast('Kesilecek parti seç.','bad');
+  if(lot.boy<cutLen) return toast('Bu partide çubuk yetmiyor. Başka parti seç ya da sipariş ver.','bad');
   sawFeed=true; updateBarMesh();
   sawAnim={t:0,dur:4}; renderPanel();
 }
@@ -819,9 +940,10 @@ function stepSaw(dt){
     if(sawArm.position.y<SAW.y+60&&Math.random()<.7) spawnChip(SAW.x+rnd(-3,3),SAW.y+rnd(-10,20),SAW.z+20+rnd(-25,25),1.6);
   } else if(!sawAnim.cutDone){
     sawAnim.cutDone=true;
-    G.barMM-=cutLen+KERF; piece=newPiece(cutLen); jawSel=null;
+    const lot=G.depo.find(l=>l.id===sawLot); piece=newPiece(cutLen,lot); jawSel=null;
+    if(lot){ lot.boy-=cutLen+KERF; if(lot.boy<30) G.depo=G.depo.filter(l=>l!==lot); }
     pieceMesh.scale.x=cutLen; pieceMesh.position.set(SAW.x+cutLen/2+KERF,826,SAW.z+20); pieceMesh.visible=true;
-    sawFeed=false; updateBarMesh(); toast(`${cutLen} mm parça kesildi. Tornaya götür.`,'good'); save();
+    sawFeed=false; updateBarMesh(); toast(`${cutLen} mm parça kesildi. Tornaya götür.`,'good'); save(); renderTop();
   } else {
     const u=Math.min(1,(sawAnim.t-sawAnim.dur)/1.2);
     sawArm.position.y=bottom+(top-bottom)*u;
@@ -834,7 +956,17 @@ function stepSaw(dt){
 const tm=toolModel(0.8);
 /* Çizim yerine: kaldırılacak malzeme ham parçanın üzerinde yeşil, ölçüleri yanında */
 function sToZ(s){ return piece.flipped? s-(piece.cut-FACE_A) : -(s+FACE_A); }
-function targetR(s){ const j=G.job; if(s<0||s>j.L) return 0; for(const st of j.steps){ if(s<=st.l){ const r=st.d/2; if(j.pah&&st===j.steps[0]&&s<j.pah) return r-j.pah+s; return r; } } return STOCK_D/2; }
+function targetR(s){ const j=G.job; if(s<0||s>j.L) return 0;
+  for(const st of j.steps){ if(s<=st.l){
+    if(st.taper) return st.d/2+(st.taper-st.d)/2*s/st.l;
+    const r=st.d/2;
+    if(st===j.steps[0]){
+      if(j.pah&&s<j.pah) return r-j.pah+s;
+      if(j.radius&&s<j.radius){ const q=j.radius-s; return r-j.radius+Math.sqrt(Math.max(0,j.radius*j.radius-q*q)); }
+      if(st.dis&&s<=threadLen(st)){ const P=st.dis, h=threadH(P), dd=Math.abs(s-Math.round(s/P)*P); return Math.min(r, r-h+dd*Math.sqrt(3)); }
+    }
+    return r; } }
+  return mat&&mat.R?mat.R+1:STOCK_D/2; }
 function computeTarget(){ if(!mat) return; mat.tgt=new Float32Array(mat.n); for(let i=0;i<mat.n;i++){ const z=mat.zMin+i*mat.dz, s=piece.flipped? z+(piece.cut-FACE_A) : -z-FACE_A; mat.tgt[i]=targetR(s); } }
 let dimGroup=null;
 function dimLabel(text,x,y){
@@ -849,14 +981,16 @@ function buildDims(){
   if(!piece||!mat||!G.job) return;
   dimGroup=new THREE.Group(); workFrame.add(dimGroup);
   const j=G.job; let prev=0;
-  j.steps.forEach((st,i)=>{ const l=Math.min(st.l,j.L), zm=sToZ((prev+l)/2); dimLabel(l<j.L?`Ø${st.d} × ${l}`:`Ø${st.d}`,zm,-(STOCK_D/2+9+i*9)); prev=l; });
-  dimLabel(`Boy ${j.L}`,sToZ(j.L/2),-(STOCK_D/2+12+j.steps.length*9));
-  if(j.pah) dimLabel(`Pah ${j.pah}×45°`,sToZ(0),STOCK_D/2+10);
+  const RB=mat.R;
+  j.steps.forEach((st,i)=>{ const l=Math.min(st.l,j.L), zm=sToZ((prev+l)/2); const t=st.dis?`M${st.d}×${st.dis}`:st.taper?`Ø${st.d}→${st.taper}`:`Ø${st.d}`; dimLabel(l<j.L?`${t} × ${l}`:t,zm,-(RB+9+i*9)); prev=l; });
+  dimLabel(`Boy ${j.L}`,sToZ(j.L/2),-(RB+12+j.steps.length*9));
+  if(j.pah) dimLabel(`Pah ${j.pah}×45°`,sToZ(0),RB+10);
+  if(j.radius) dimLabel(`R${j.radius}`,sToZ(0),RB+10);
 }
 // Bağlama: ayak seçimi doğru değilse parçada iz kalır
 function applyClamp(jaw){
   const gi=gripInfo(piece.side);
-  if(!mat) mat=makeMat(STOCK_D,piece.cut,GRIP);
+  if(!mat){ const si=stockInfo(jobStock(G.job)); mat=makeMat(2*si.cr,piece.cut,GRIP); mat.poly=si.n?{n:si.n,apo:si.apo}:null; mat.sizeD=2*si.apo; }
   mat.jawZ=gi.jawZ; mat.jawR=gi.r+26;
   piece.jaw=jaw; piece.stage='clamped';
   const right=gi.raw?'sert':'yumusak', wrong=jaw!==right;
@@ -869,7 +1003,7 @@ function clampPiece(jaw){
   const res=applyClamp(jaw);
   piece.ops.push({op:'bagla',taraf:piece.side,ayak:jaw});
   pieceMesh.visible=false; machine=null; curOp=null;
-  placeWork(-res.gi.jawZ); buildChuck(res.gi.r,jaw); computeTarget(); buildPart(); buildDims();
+  placeWork(-res.gi.jawZ); buildChuck(res.gi.r,jaw,res.gi.nj); computeTarget(); buildPart(); buildDims();
   if(res.wrong) toast(res.right==='yumusak'?'Sert ayak işlenmiş yüzeyde iz bıraktı. Müşteri bunu görürse biraz daha az öder.':'Yumuşak ayak ham yüzeyi iyi tutmadı, parça kayıp iz bıraktı. Ödeme biraz düşer.','bad');
   else toast(`Parça ${jaw==='sert'?'sert':'yumuşak'} ayakla bağlandı. Başlat'a bas.`,'good');
   save(); goView('lathe');
@@ -885,36 +1019,63 @@ function flipMat(m){ m.r.reverse(); m.r0.reverse(); m.iz.reverse(); }
 
 /* Program üretimi (temel mod G kodunu kendisi yazar) */
 const r3=v=>+v.toFixed(3);
-const HEAD=['%','G21 G18 G99 G40','G28 U0.','G28 W0.','T0101 (KABA KALEM R0.8)','G50 S2500','G96 S180 M03 M08'];
+const HEAD=['%','G21 G18 G99 G40','G28 U0.','G28 W0.','T0101 (KABA KALEM R0.8)','G50 S2500','G96 S180 M03 M08']; // S: malzemeye göre değişir
 const FOOT=['G00 Z5. M09','G28 U0.','G28 W0.','M05','M30','%'];
 function faceLines(zFrom,zTo){
   if(zTo>zFrom-0.02) return [];
-  const Dx=nc(STOCK_D+4), out=['(ALIN TORNALAMA)',`G00 X${Dx} Z${nc(r3(zFrom+2))}`]; let z=zFrom;
+  const Dx=nc(r3(2*mat.R+4)), out=['(ALIN TORNALAMA)',`G00 X${Dx} Z${nc(r3(zFrom+2))}`]; let z=zFrom;
   while(z>zTo+1e-6){ z=Math.max(zTo,z-1); out.push(`G00 Z${nc(r3(z))}`,'G01 X-1.6 F0.2',`G00 Z${nc(r3(z+2))}`,`X${Dx}`); }
   return out;
 }
 function turnLines(cur,d,zf,ze){
   if(cur<=d+0.01||ze>zf-0.5) return [];
-  const xs=[]; let x=cur; while(x-4>d+0.5){ x-=4; xs.push(x); } xs.push(d);
-  const out=[`(CAP TORNALAMA O${d})`,`G00 X${nc(cur+2)} Z${nc(r3(zf+2))}`];
+  const xs=[]; let x=cur; while(x-4>d+0.5){ x=r3(x-4); xs.push(x); } xs.push(d);
+  const out=[`(CAP TORNALAMA O${d})`,`G00 X${nc(r3(cur+2))} Z${nc(r3(zf+2))}`];
   xs.forEach((xv,i)=>{ const last=i===xs.length-1; out.push(`G00 X${nc(xv)}`,`G01 Z${nc(r3(ze))} F${last?'0.12':'0.25'}`,'G00 U1.',`Z${nc(r3(zf+2))}`); });
   return out;
 }
 function pahLines(c,d,zf){ const cc=c+2*0.8*(1-Math.SQRT1_2); // uç radyüsü telafisi
   return ['(PAH)',`G00 X${nc(r3(d-2*cc))} Z${nc(r3(zf+1))}`,`G01 Z${nc(r3(zf))} F0.15`,`X${nc(r3(d))} Z${nc(r3(zf-cc))}`,'G00 U2.',`Z${nc(r3(zf+2))}`]; }
+// uç radyüsü telafisi (G42'nin yapacağını tezgah kendisi ekler): doğruyu normal yönünde kaydır
+const RN=0.8;
+function compLine(z1,r1,z2,r2){ const L=Math.hypot(z2-z1,r2-r1), tz=(z2-z1)/L, tr=(r2-r1)/L, nz=tr, nr=-tz, dl=RN*(nz+nr)-RN; return [z1-dl*nz,r1-dl*nr,z2-dl*nz,r2-dl*nr]; }
+function coneLines(cur,d1,d2,zf,ze){
+  const r1=d1/2, r2=d2/2, l=zf-ze, out=['(KONIK)'];
+  let x=cur; out.push(`G00 X${nc(r3(cur+2))} Z${nc(r3(zf+2))}`);
+  while(x-4>d1+1){ x=r3(x-4); const s=(x/2+0.5-r1)/(r2-r1)*l, se=Math.min(l,s); if(se<0.3) continue; out.push(`G00 X${nc(x)}`,`G01 Z${nc(r3(zf-se))} F0.25`,'G00 U1.',`Z${nc(r3(zf+2))}`); }
+  const [za,ra,zb,rb]=compLine(zf,r1,ze,r2);
+  out.push(`G00 X${nc(r3(2*ra))} Z${nc(r3(za+1))}`,`G01 Z${nc(r3(za))} F0.12`,`X${nc(r3(2*rb))} Z${nc(r3(zb))}`,'G00 U2.',`Z${nc(r3(zf+2))}`);
+  return out;
+}
+function radiusLines(Rr,d,zf){ // ön kenarda dışbükey radyüs: G03, telafili
+  const rr=d/2, Rp=Rr+RN;
+  return ['(RADYUS)',`G00 X${nc(r3(2*(rr-Rr-RN)-2))} Z${nc(r3(zf+1))}`,`G01 X${nc(r3(2*(rr-Rr-RN)))} F0.15`,`Z${nc(r3(zf))}`,`G03 X${nc(r3(2*rr))} Z${nc(r3(zf-Rr-RN))} R${nc(r3(Rp))}`,'G00 U2.',`Z${nc(r3(zf+2))}`];
+}
+function threadLines(d,P,zf,lt){ // G32 ile pasolar, iş miliyle senkron (her paso aynı Z'den başlar)
+  const h=threadH(P), z0=r3(zf+3*P), ze=r3(z0-Math.floor((z0-(zf-lt))/P+1e-9)*P), // diş sonu oluk merkezine denk gelir, çekilişte diş tepesi bozulmaz
+        xo=nc(r3(d+4)), N=7, out=['(DIS ACMA M'+d+'X'+P+')','G00 Z5. M09','G28 U0.','G28 W0.','T0303 (DIS KALEMI 60)','G97 S600 M03 M08',`G00 X${xo} Z${nc(z0)}`];
+  for(let k=1;k<=N+1;k++){ const dep=h*Math.sqrt(Math.min(k,N)/N), xd=r3(d-2*dep); out.push(`G00 X${nc(xd)}`,`G32 Z${nc(ze)} F${P}`,`G00 X${xo}`,`Z${nc(z0)}`); }
+  return out;
+}
 function genSide(side){
-  const j=G.job, cut=piece.cut, a=FACE_A, L=[];
+  const j=G.job, cut=piece.cut, a=FACE_A, L=[], stockDia=r3(2*mat.R);
   const zFace=faceZ(mat);
   if(side===1){
     const zf=-a; L.push(...faceLines(zFace,zf));
-    const st=j.steps.slice().sort((p,q)=>q.d-p.d); let cur=STOCK_D;
-    st.forEach(s=>{ const ze= s.l>=j.L ? -(cut-GRIP-3) : zf-s.l; L.push(...turnLines(cur,s.d,zf,ze)); cur=s.d; });
-    if(j.pah) L.push(...pahLines(j.pah,j.steps[0].d,zf));
+    const st=j.steps.slice().sort((p,q)=>(q.taper||q.d)-(p.taper||p.d)); let cur=stockDia;
+    st.forEach(s=>{ const ze= s.l>=j.L ? -(cut-GRIP-3) : zf-s.l;
+      if(s.taper){ L.push(...turnLines(cur,s.taper,zf,ze)); L.push(...coneLines(s.taper,s.d,s.taper,zf,ze)); cur=s.taper; }
+      else { L.push(...turnLines(cur,s.d,zf,ze)); cur=s.d; } });
+    const s0=j.steps[0];
+    if(j.pah) L.push(...pahLines(j.pah,s0.d,zf));
+    if(j.radius) L.push(...radiusLines(j.radius,s0.d,zf));
+    if(s0.dis) L.push(...threadLines(s0.d,s0.dis,zf,threadLen(s0)));
   } else {
     const zf=j.L-cut+a; L.push(...faceLines(zFace,zf));
-    if(j.kind==='B'){ const D1=j.steps[j.steps.length-1].d; L.push(...turnLines(STOCK_D,D1,Math.min(zf,0),-(GRIP+4))); }
+    if(j.kind==='B'){ const D1=j.steps[j.steps.length-1].d; L.push(...turnLines(stockDia,D1,Math.min(zf,0),-(GRIP+4))); }
   }
-  return HEAD.slice(0,1).concat([`O100${side} (TARAF ${side})`]).concat(HEAD.slice(1)).concat(L).concat(FOOT).join('\n');
+  const head=HEAD.slice(1).map(l=>l.startsWith('G96')?`G96 S${MATS[piece.malzeme].vc} M03 M08`:l);
+  return ['%',`O100${side} (TARAF ${side})`].concat(head).concat(L).concat(FOOT).join('\n');
 }
 function runSide(){
   if(!piece||piece.stage!=='clamped'||(machine&&machine.running)) return;
@@ -923,7 +1084,7 @@ function runSide(){
   machine=new Machine(P,mat,tm,{
     line:i=>{ curOp.line=i; const el=$('code'); if(el){ el.innerHTML=codeHTML(curOp.code,i); const s=el.querySelector('.cur'); if(s) el.scrollTop=s.offsetTop-60; } },
     done:()=>{ piece.sideDone[side]=true; piece.partial=false; piece.ops.push({op:'calistir',taraf:side}); save(); toast(`${side}. taraf bitti.`,'good'); renderPanel(); },
-    stop:(kind,msg)=>{ if(kind==='crash') crash(msg); else toast(msg,'bad'); renderPanel(); }
+    stop:(kind,msg)=>{ const ln=curOp.code.split('\n')[machine.line]||''; if(kind==='crash') crash(msg+` (program satırı ${machine.line+1}: ${ln})`); else toast(msg,'bad'); renderPanel(); }
   });
   machine.running=true; renderPanel();
 }
@@ -946,18 +1107,29 @@ function measure(show){
   { const s=st(len,j.L,0.5); if(s==='small')scrap=true; if(s==='big')rework=true; rows.push({name:'Toplam boy',want:j.L,meas:len,s,unit:'mm'}); }
   let prevL=0;
   j.steps.forEach((s,i)=>{
-    const lEnd=Math.min(s.l,j.L), zm=zf-(prevL+lEnd)/2-(i===0&&j.pah?j.pah/2:0);
-    const dm=2*rAt(m,zm), sd=st(dm,s.d,0.3); if(sd==='small')scrap=true; if(sd==='big')rework=true;
-    rows.push({name:`Çap ${i+1}`,want:s.d,meas:dm,s:sd,unit:'Ø'});
+    const lEnd=Math.min(s.l,j.L), zm=zf-(prevL+lEnd)/2-(i===0&&(j.pah||j.radius)?(j.pah||j.radius)/2:0);
+    if(s.taper){
+      const z1=zf-1, z2=zf-s.l+1, w1=s.d+(s.taper-s.d)*1/s.l, w2=s.d+(s.taper-s.d)*(s.l-1)/s.l;
+      [[`Konik başı`,w1,2*rAt(m,z1)],[`Konik sonu`,w2,2*rAt(m,z2)]].forEach(([nm,want,meas])=>{ const sd=st(meas,want,0.3); if(sd==='small')scrap=true; if(sd==='big')rework=true; rows.push({name:nm,want:+want.toFixed(1),meas,s:sd,unit:'Ø'}); });
+    } else if(s.dis){
+      let mx=0, mn=99; for(let z=zf-1;z>zf-threadLen(s)+0.5;z-=m.dz){ const rr=rAt(m,z); if(rr>mx)mx=rr; if(rr<mn)mn=rr; }
+      const sd=st(2*mx,s.d,0.3); if(sd==='small')scrap=true; if(sd==='big')rework=true; rows.push({name:`Diş dış çapı`,want:s.d,meas:2*mx,s:sd,unit:'Ø'});
+      const wm=s.d-2*threadH(s.dis), sm=st(2*mn,wm,0.15); if(sm==='small')scrap=true; if(sm==='big')rework=true; rows.push({name:`Diş dibi (M${s.d}×${s.dis})`,want:+wm.toFixed(2),meas:2*mn,s:sm,unit:'Ø'});
+    } else {
+      const dm=2*rAt(m,zm), sd=st(dm,s.d,0.3); if(sd==='small')scrap=true; if(sd==='big')rework=true;
+      rows.push({name:`Çap ${i+1}`,want:s.d,meas:dm,s:sd,unit:'Ø'});
+    }
     if(s.l<j.L){
-      const nextD=(j.steps[i+1]?j.steps[i+1].d:STOCK_D), thr=(s.d+nextD)/2;
-      let z=zm; while(z>m.zMin&&2*rAt(m,z)<thr) z-=m.dz;
+      const nextD=(j.steps[i+1]?j.steps[i+1].d:mat.sizeD||2*mat.R), thr=((s.taper||s.d)+nextD)/2;
+      let z=s.taper?zf-s.l+1:zm; while(z>m.zMin&&2*rAt(m,z)<thr) z-=m.dz;
       const lm=zf-z, sl=st(lm,s.l,0.5); if(sl==='small') rework=true; if(sl==='big') scrap=true;
       rows.push({name:`Kademe ${i+1} boyu`,want:s.l,meas:lm,s:sl==='small'?'big2':sl==='big'?'small2':'ok',unit:'mm'});
     }
     prevL=s.l;
   });
-  if(j.pah){ const r0=j.steps[0].d/2; let z=zf; while(z>zf-5&&rAt(m,z)<r0-0.05) z-=m.dz; const cm=zf-z; const s=Math.abs(cm-j.pah)<=0.4?'ok':(cm<j.pah?'pahyok':'small'); if(s==='pahyok')minor=true; if(s==='small')scrap=true; rows.push({name:'Pah',want:j.pah,meas:cm,s,unit:'×45°'}); }
+  if(j.pah){ const r0=j.steps[0].d/2; let z=zf; while(z>zf-5&&rAt(m,z)<r0-0.05) z-=m.dz; let cm=zf-z;
+    if(j.steps[0].dis){ const dep=r0-rAt(m,zf-0.05)+0.05; if(Math.abs(dep-j.pah)<Math.abs(cm-j.pah)) cm=dep; } /* dişte yiv pahın arkasına denk gelir: alındaki derinliğe bak */ const s=Math.abs(cm-j.pah)<=0.4?'ok':(cm<j.pah?'pahyok':'small'); if(s==='pahyok')minor=true; if(s==='small')scrap=true; rows.push({name:'Pah',want:j.pah,meas:cm,s,unit:'×45°'}); }
+  if(j.radius){ const r0=j.steps[0].d/2; let z=zf; while(z>zf-6&&rAt(m,z)<r0-0.05) z-=m.dz; const sc=zf-z; let cm=sc; for(let k=0;k<20;k++) cm=sc+Math.sqrt(Math.max(0,0.1*cm-0.0025)); /* yay çapa teğet biter */ const s=Math.abs(cm-j.radius)<=0.4?'ok':(cm<j.radius?'pahyok':'small'); if(s==='pahyok')minor=true; if(s==='small')scrap=true; rows.push({name:'Radyüs',want:j.radius,meas:cm,s,unit:'mm'}); }
   const res={rows,scrap,rework,minor,ok:!scrap&&!rework&&!minor,marks:piece.marks};
   if(show){
     const lab={ok:['Uygun','ok'],big:['Büyük, tekrar işle','wa'],small:['Küçük, hurda','no'],big2:['Kısa, tekrar işle','wa'],small2:['Uzun, hurda','no'],pahyok:['Eksik','wa']};
@@ -969,16 +1141,48 @@ function measure(show){
 }
 function deliver(){
   const j=G.job; if(!j||!mat) return;
-  const r=measure(false), late=G.min>j.due;
-  let pay=payFor(j), earned=0, drel=0, txt='';
+  const r=measure(false), late=G.min>j.due, bad=piece.kalite==='kotu';
+  let pay=payFor(j), earned=0, drel=0, txt='', xp=0;
   if(r.scrap){ drel=-8; txt='Müşteri parçayı reddetti: bir ölçü çizimden küçük. Ödeme yok.'; }
-  else if(r.ok){ earned=Math.round(pay*(1-0.1*Math.min(3,r.marks))/10)*10; drel=late?-5:+6; txt=(r.marks?`Parça kabul edildi ama üzerinde ayak izi var, müşteri %${10*Math.min(3,r.marks)} kesti.`:'Parça kabul edildi. Müşteri memnun.')+(late?` Teslim ${Math.round(G.min-j.due)} dk gecikti.`:''); }
-  else { earned=Math.round(pay*0.4/10)*10; drel=-4; txt='Parça eksik veya ölçü dışı geldi. Müşteri düşük fiyattan aldı.'; }
-  G.money+=earned; G.rel=Math.max(0,Math.min(100,G.rel+drel)); G.delivered++;
-  modal(`<h2 class="${earned?'ok':'no'}">${earned?'+'+TL(earned):'Ödeme yok'}</h2><p>${txt}</p><p>Güvenilirlik ${drel>0?'+':''}${drel} → ${Math.round(G.rel)}. Yeni barla 2.000 ₺'lik iş ${TL(2000*mult())} öder.</p><div class="row"><button class="btn pri" data-close>Yeni iş için telefona</button></div>`);
+  else if(r.ok){ const cut=Math.min(3,r.marks)*0.1+(bad?0.15:0); earned=Math.round(pay*(1-cut)/10)*10; drel=late?-5:+6; xp=Math.round(jobXp(j)*(late?0.5:1));
+    txt=(r.marks?`Parça kabul edildi ama üzerinde ayak izi var, müşteri %${10*Math.min(3,r.marks)} kesti.`:'Parça kabul edildi. Müşteri memnun.')+(bad?' Malzeme kalitesiz çıktı, müşteri %15 kesti.':'')+(late?` Teslim ${Math.round(G.min-j.due)} dk gecikti.`:''); }
+  else { earned=Math.round(pay*0.4/10)*10; drel=-4; xp=Math.round(jobXp(j)*0.25); txt='Parça eksik veya ölçü dışı geldi. Müşteri düşük fiyattan aldı.'; }
+  const lv0=levelInfo(G.xp).lv;
+  G.money+=earned; G.rel=Math.max(0,Math.min(100,G.rel+drel)); G.delivered++; G.xp+=xp;
+  const lv1=levelInfo(G.xp).lv, opened=OPS.filter(o=>o.lv>lv0&&o.lv<=lv1);
+  if(opened.length) G.offers=[]; // yeni işlemli işler gelsin
+  modal(`<h2 class="${earned?'ok':'no'}">${earned?'+'+TL(earned):'Ödeme yok'}</h2><p>${txt}</p><p>Güvenilirlik ${drel>0?'+':''}${drel} → ${Math.round(G.rel)}. Deneyim +${xp} XP.</p>
+  ${opened.length?`<p class="ok"><b>Seviye ${lv1}!</b> Yeni işlem açıldı: ${opened.map(o=>o.ad).join(', ')}. Bu işlemi içeren işler artık telefona gelecek ve daha çok öder.</p>`:''}
+  <div class="row"><button class="btn pri" data-close>Yeni iş için telefona</button></div>`);
   G.job=null; clearLathe(); save();
-  $('modalBox').querySelector('[data-close]').addEventListener('click',()=>goView('desk'));
+  $('modalBox').querySelector('[data-close]').addEventListener('click',()=>{ deskTab='isler'; goView('desk'); });
   renderPanel();
+}
+/* ---------- malzeme pazarı ---------- */
+function sawLots(){ const j=G.job; if(!j) return []; const st=jobStock(j), m=jobMat(j); return G.depo.filter(l=>l.malzeme===m&&l.profil===st.profil&&l.olcu[0]===st.olcu[0]&&l.boy>=20); }
+function placeOrder(supId){
+  const sp=SUPPLIERS.find(x=>x.id===supId), sh=SHAPES[mkt.profil], olcu=sh.olcu[Math.min(mkt.olcu,sh.olcu.length-1)];
+  const price=lotPrice(mkt.malzeme,mkt.profil,olcu,mkt.boy,sp);
+  if(G.money<price) return toast('Kasada yeterli para yok.','bad');
+  // gecikme ve kalite sipariş anında belirlenir ve kayda girer (kayıt yükleyince değişmez)
+  const late=Math.random()<sp.gec, kalite=Math.random()<sp.kotu?'kotu':'iyi';
+  const day=Math.floor(G.min/1440)+1+(late?1:0);
+  G.money-=price;
+  G.siparisler.push({id:'sip.'+(G.orderSeq++),tedarikci:sp.id,varis:day*1440+8*60,gecikti:late,lot:{malzeme:mkt.malzeme,profil:mkt.profil,olcu:olcu.slice(),boy:mkt.boy,kalite,alis:price,tedarikci:sp.id}});
+  toast(`Sipariş verildi: ${MATS[mkt.malzeme].ad} ${olcuTxt(mkt.profil,olcu)}, ${mkt.boy/1000} m. Yarın 08:00'de gelmesi bekleniyor.`,'good');
+  save(); renderPanel();
+}
+function processArrivals(){
+  const now=G.min, come=G.siparisler.filter(o=>o.varis<=now); if(!come.length) return;
+  G.siparisler=G.siparisler.filter(o=>o.varis>now);
+  come.forEach(o=>{ const l=Object.assign({id:'parti.'+(G.lotSeq++)},o.lot); G.depo.push(l);
+    toast(`Malzeme geldi: ${lotTxt(l)}${o.gecikti?' (1 gün gecikmeli)':''}${l.kalite==='kotu'?'. Kalitesiz görünüyor.':''}`,l.kalite==='kotu'?'bad':'good'); });
+  save(); renderPanel(); updateBarMesh();
+}
+function endDay(){
+  if(machine&&machine.running) return toast('Tezgah çalışırken dükkân kapanmaz.','bad');
+  G.min=(Math.floor(G.min/1440)+1)*1440+8*60; processArrivals(); save(); renderTop(); renderJob(true);
+  toast(`Yeni gün: ${clockTxt(G.min)}.`,'good'); renderPanel();
 }
 function scrapPiece(msg,silent){
   clearLathe(); save();
@@ -990,27 +1194,38 @@ function clearLathe(){ piece=null; if(typeof buildDims==='function'&&dimGroup) b
 /* ---------- kayıt ----------
    "CNC atölye oyunu: kayıt sistemi temeli" belgesindeki zarf. Para kuruş, ölçü mikron, zaman dakika (tam sayı).
    Tezgahtaki parça şekliyle değil, işlem listesiyle (bağla / çalıştır / çevir) saklanır.
-   Yarım parça ve kesilmiş ama bağlanmamış parça kaydedilmez: malzeme rafa döner. */
-const SAVE_KEY='cncAtolye.kayit', OLD_KEY='tornaAtolye.v1', KAYIT_SURUMU=2, OYUN_SURUMU='0.2.0', TALAS_SURUMU=2;
+   Yarım parça ve kesilmiş ama bağlanmamış parça kaydedilmez: malzeme rafa döner.
+   Sürüm 3: deneyim, açık işlemler, malzeme partileri (şekil, kalite, tedarikçi), yoldaki siparişler, iş çubuğu ve yeni işlemler. */
+const SAVE_KEY='cncAtolye.kayit', OLD_KEY='tornaAtolye.v1', KAYIT_SURUMU=3, OYUN_SURUMU='0.3.0', TALAS_SURUMU=2;
 const um=mm=>Math.round(mm*1000), mmOf=u=>u/1000;
 let saveBlocked=false, restorePart=null;
 function crc32(str){ let c,crc=-1; const b=new TextEncoder().encode(str); for(let i=0;i<b.length;i++){ c=(crc^b[i])&255; for(let k=0;k<8;k++) c=c&1?(c>>>1)^0xEDB88320:c>>>1; crc=(crc>>>8)^c; } return ((crc^-1)>>>0).toString(16).padStart(8,'0'); }
-const jobOut=(j,durum)=>({id:'is.'+j.id,ad:j.name,musteri:j.cust,tip:j.kind,boyMikron:um(j.L),kademeler:j.steps.map(s=>({capMikron:um(s.d),boyMikron:um(s.l)})),pahMikron:um(j.pah),tabanKurus:j.base*100,sureDakika:j.time,teslimDakika:Math.round(j.due||0),durum});
-const jobIn=o=>({id:+String(o.id).replace('is.',''),name:o.ad,cust:o.musteri,kind:o.tip||'A',L:mmOf(o.boyMikron),steps:(o.kademeler||[]).map(s=>({d:mmOf(s.capMikron),l:mmOf(s.boyMikron)})),pah:mmOf(o.pahMikron||0),base:Math.round((o.tabanKurus||0)/100),time:o.sureDakika||180,due:o.teslimDakika||0,qty:1});
+const jobOut=(j,durum)=>({id:'is.'+j.id,ad:j.name,musteri:j.cust,tip:j.kind,malzeme:'mal.'+jobMat(j),stok:{profil:jobStock(j).profil,olcuMikron:jobStock(j).olcu.map(um)},boyMikron:um(j.L),
+  kademeler:j.steps.map(s=>Object.assign({capMikron:um(s.d),boyMikron:um(s.l)},s.taper?{konikCapMikron:um(s.taper)}:{},s.dis?{disAdimMikron:um(s.dis)}:{})),
+  pahMikron:um(j.pah||0),radyusMikron:um(j.radius||0),tabanKurus:j.base*100,sureDakika:j.time,teslimDakika:Math.round(j.due||0),durum});
+const jobIn=o=>({id:+String(o.id).replace('is.',''),name:o.ad,cust:o.musteri,kind:o.tip||'A',malzeme:String(o.malzeme||'mal.celik').replace('mal.',''),
+  stok:o.stok?{profil:o.stok.profil,olcu:o.stok.olcuMikron.map(mmOf)}:{profil:'yuvarlak',olcu:[50]},L:mmOf(o.boyMikron),
+  steps:(o.kademeler||[]).map(s=>Object.assign({d:mmOf(s.capMikron),l:mmOf(s.boyMikron)},s.konikCapMikron?{taper:mmOf(s.konikCapMikron)}:{},s.disAdimMikron?{dis:mmOf(s.disAdimMikron)}:{})),
+  pah:mmOf(o.pahMikron||0),radius:mmOf(o.radyusMikron||0),base:Math.round((o.tabanKurus||0)/100),time:o.sureDakika||0,due:o.teslimDakika||0,qty:1});
+const lotOut=l=>({id:l.id,malzeme:'mal.'+l.malzeme,profil:l.profil,olcuMikron:l.olcu.map(um),boyMikron:um(l.boy),adet:1,alisKurus:Math.round((l.alis||0)*100),tedarikci:l.tedarikci,kalite:l.kalite});
+const lotIn=o=>({id:o.id,malzeme:String(o.malzeme).replace('mal.',''),profil:o.profil,olcu:o.olcuMikron.map(mmOf),boy:Math.round(mmOf(o.boyMikron)),tedarikci:o.tedarikci||'baslangic',kalite:o.kalite||'iyi',alis:(o.alisKurus||0)/100});
 function buildSave(){
-  let bar=G.barMM, bagli=null;
-  const ok=piece&&mat&&!piece.partial&&!(machine&&machine.running);
-  if(piece&&!ok) bar+=piece.cut;
-  if(ok) bagli={stok:{malzeme:'mal.celik',profil:'yuvarlak',olcuMikron:[um(STOCK_D)],boyMikron:um(piece.cut)},islemler:piece.ops.slice(),talasSurumu:TALAS_SURUMU};
+  const depo=G.depo.map(l=>Object.assign({},l)), ok=piece&&mat&&!piece.partial&&!(machine&&machine.running);
+  let bagli=null;
+  if(piece&&!ok){ // yarım ya da bağlanmamış parça: malzemesi kendi partisine (ya da yeni bir partiye) döner
+    const back=depo.find(l=>l.id===piece.lotId); if(back) back.boy+=piece.cut; else depo.push({id:piece.lotId||'parti.geri',malzeme:piece.malzeme,profil:piece.stok.profil,olcu:piece.stok.olcu.slice(),boy:piece.cut,tedarikci:'geri',kalite:piece.kalite,alis:0}); }
+  if(ok) bagli={stok:{malzeme:'mal.'+piece.malzeme,profil:piece.stok.profil,olcuMikron:piece.stok.olcu.map(um),boyMikron:um(piece.cut),kalite:piece.kalite,parti:piece.lotId},islemler:piece.ops.slice(),talasSurumu:TALAS_SURUMU};
   const veri={
     mod:'basic',
     saat:{gun:Math.floor(G.min/1440)+1,dakika:Math.floor(G.min)%1440},
     kasaKurus:Math.round(G.money*100),
     guvenilirlik:Math.round(G.rel),
-    depo:[{id:'parti.1',malzeme:'mal.celik',profil:'yuvarlak',olcuMikron:[um(STOCK_D)],boyMikron:um(bar),adet:1}],
+    xp:G.xp, acikOperasyonlar:OPS.filter(o=>levelInfo(G.xp).lv>=o.lv).map(o=>o.id),
+    depo:depo.map(lotOut),
+    siparisler:G.siparisler.map(o=>({id:o.id,tedarikci:o.tedarikci,varisDakika:o.varis,gecikti:o.gecikti,icerik:lotOut(Object.assign({id:o.id},o.lot))})),
     isler:G.offers.map(j=>jobOut(j,'teklif')).concat(G.job?[jobOut(G.job,'aktif')]:[]),
     makineler:[{id:'makine.1',tur:'mak.torna.temel',bagliParca:bagli}],
-    sayac:{sonrakiIsNo:G.seq,teslimEdilen:G.delivered}
+    sayac:{sonrakiIsNo:G.seq,teslimEdilen:G.delivered,sonrakiParti:G.lotSeq,sonrakiSiparis:G.orderSeq}
   };
   return {bicim:'cnc-atolye-kayit',kayitSurumu:KAYIT_SURUMU,oyunSurumu:OYUN_SURUMU,kaydedilme:new Date().toISOString(),saglama:'crc32:'+crc32(JSON.stringify(veri)),veri};
 }
@@ -1026,7 +1241,15 @@ const GECISLER={
     const now=(d.saat.gun-1)*1440+d.saat.dakika;
     (d.isler||[]).forEach(o=>{ o.tip=o.tip||((o.kademeler||[]).some(k=>k.boyMikron>=o.boyMikron)?'B':'A'); o.sureDakika=o.sureDakika||180; if(o.durum==='aktif'&&!o.teslimDakika) o.teslimDakika=now+180; });
     (d.makineler||[]).forEach(m=>{ if(m.bagliParca){ const dep=(d.depo||[]).find(p=>p.profil==='yuvarlak'); if(dep) dep.boyMikron+=m.bagliParca.stok.boyMikron; m.bagliParca=null; } });
-    return Object.assign({},env,{kayitSurumu:2,veri:d}); }
+    return Object.assign({},env,{kayitSurumu:2,veri:d}); },
+  // 2 → 3: deneyim (teslim başına 60 XP), parti alanları, boş sipariş listesi
+  2:env=>{ const d=JSON.parse(JSON.stringify(env.veri||{}));
+    d.xp=d.xp??Math.min(2000,(d.sayac?.teslimEdilen||0)*60);
+    (d.depo||[]).forEach(p=>{ p.malzeme=p.malzeme||'mal.celik'; p.tedarikci=p.tedarikci||'baslangic'; p.kalite=p.kalite||'iyi'; });
+    d.siparisler=d.siparisler||[];
+    (d.isler||[]).forEach(o=>{ o.malzeme=o.malzeme||'mal.celik'; o.stok=o.stok||{profil:'yuvarlak',olcuMikron:[50000]}; });
+    (d.makineler||[]).forEach(m=>{ if(m.bagliParca){ m.bagliParca.stok.malzeme=m.bagliParca.stok.malzeme||'mal.celik'; } });
+    return Object.assign({},env,{kayitSurumu:3,veri:d}); }
 };
 function load(){
   let env=null;
@@ -1037,19 +1260,22 @@ function load(){
   if(env.saglama&&env.saglama!=='crc32:'+crc32(JSON.stringify(env.veri))){ try{ localStorage.setItem(SAVE_KEY+'.bozuk',JSON.stringify(env)); }catch(e){} setTimeout(()=>toast('Kayıt dosyası bozuk görünüyor, yeni oyun başladı.','bad'),500); return; }
   for(let v=env.kayitSurumu;v<KAYIT_SURUMU;v++) env=GECISLER[v](env);
   const d=env.veri||{};
-  G.money=(d.kasaKurus||0)/100; G.rel=d.guvenilirlik??50;
+  G.money=(d.kasaKurus||0)/100; G.rel=d.guvenilirlik??50; G.xp=d.xp||0;
   if(d.saat) G.min=(d.saat.gun-1)*1440+d.saat.dakika;
-  const bar=(d.depo||[]).find(p=>p.profil==='yuvarlak'); G.barMM=bar?Math.round(mmOf(bar.boyMikron)):0;
+  G.depo=(d.depo||[]).map(lotIn);
+  G.siparisler=(d.siparisler||[]).map(o=>{ const l=lotIn(o.icerik); delete l.id; return {id:o.id,tedarikci:o.tedarikci,varis:o.varisDakika,gecikti:o.gecikti,lot:l}; });
   G.offers=(d.isler||[]).filter(o=>o.durum==='teklif').map(jobIn);
   const act=(d.isler||[]).find(o=>o.durum==='aktif'); G.job=act?jobIn(act):null;
   G.seq=d.sayac?.sonrakiIsNo||1; G.delivered=d.sayac?.teslimEdilen||0;
+  G.lotSeq=d.sayac?.sonrakiParti||(G.depo.length+2); G.orderSeq=d.sayac?.sonrakiSiparis||1;
   const m=(d.makineler||[]).find(x=>x.tur==='mak.torna.temel');
   if(m&&m.bagliParca&&G.job&&m.bagliParca.talasSurumu===TALAS_SURUMU) restorePart=m.bagliParca;
-  else if(m&&m.bagliParca) G.barMM+=Math.round(mmOf(m.bagliParca.stok.boyMikron)); // hesap sürümü uymuyorsa parça rafa döner
+  else if(m&&m.bagliParca){ const st=m.bagliParca.stok; G.depo.push(lotIn({id:'parti.'+(G.lotSeq++),malzeme:st.malzeme,profil:st.profil,olcuMikron:st.olcuMikron,boyMikron:st.boyMikron,kalite:st.kalite,tedarikci:'geri'})); }
 }
 // Bağlı parçayı işlem listesinden aynı şekilde yeniden üretir (talaş hesabı deterministik).
 function rebuildPart(bp){
-  piece=newPiece(mmOf(bp.stok.boyMikron)); mat=null;
+  const st=bp.stok;
+  piece=newPiece(mmOf(st.boyMikron),{malzeme:String(st.malzeme||'mal.celik').replace('mal.',''),kalite:st.kalite||'iyi',id:st.parti,profil:st.profil,olcu:st.olcuMikron.map(mmOf)}); mat=null;
   let gi=null;
   for(const o of bp.islemler){
     if(o.op==='bagla'){ piece.side=o.taraf; gi=applyClamp(o.ayak).gi; }
@@ -1057,7 +1283,7 @@ function rebuildPart(bp){
     else if(o.op==='cevir'){ flipMat(mat); piece.flipped=!piece.flipped; piece.side=2; piece.stage='flip'; }
     piece.ops.push(o);
   }
-  if(piece.stage==='clamped'&&gi){ placeWork(-gi.jawZ); buildChuck(gi.r,piece.jaw); computeTarget(); buildPart(); buildDims(); }
+  if(piece.stage==='clamped'&&gi){ placeWork(-gi.jawZ); buildChuck(gi.r,piece.jaw,gi.nj); computeTarget(); buildPart(); buildDims(); }
   pieceMesh.visible=false;
 }
 
@@ -1070,11 +1296,11 @@ function frame(){
     if(machine.hi>=0){ updateRings(machine.lo+2-2,machine.hi+2+2); machine.lo=Infinity; machine.hi=-1; }
     const pb=$('progBar'); if(pb) pb.style.width=Math.min(100,machine.t/machine.P.est*100)+'%';
   }
-  if(machine){ toolGroup.position.set(machine.pos.z,machine.pos.r,0); }
+  if(machine){ toolGroup.position.set(machine.pos.z,machine.pos.r,0); const tl=machine.st.tool; turnIns.visible=tl!==3; threadIns.visible=tl===3; }
   const st=machine?machine.st:null, rpm=machine?rpmAt(st,machine.pos.r):0;
   rot+=Math.min(rpm,200)/60*2*Math.PI*dt; spin.rotation.x=rot;
   if(machine&&machine.cutting>0){ machine.cutting-=dt; chipAcc+=dt*120*Math.min(3,speed); while(chipAcc>1){ chipAcc--; const wp=workFrame.position; spawnChip(wp.x+machine.pos.z+rnd(0,1.5),wp.y+machine.pos.r+rnd(0,1),wp.z+rnd(-1,2),0.6); } }
-  G.min+=dt; clockAcc+=dt; if(clockAcc>=1){ clockAcc=0; $('clock').textContent=clockTxt(G.min); renderJob(); if(++saveAcc>=30){ saveAcc=0; save(); } }
+  G.min+=dt; clockAcc+=dt; if(clockAcc>=1){ clockAcc=0; $('clock').textContent=clockTxt(G.min); renderJob(); processArrivals(); if(++saveAcc>=30){ saveAcc=0; save(); } }
   stepSaw(dt); stepChips(dt); updateCam(dt); drawDRO();
   renderer.render(scene,cam);
   requestAnimationFrame(frame);
@@ -1088,7 +1314,7 @@ function start(){
   clock=new THREE.Clock(); renderTop(); renderPanel(); save();
   $('loading').style.display='none';
   requestAnimationFrame(frame);
-  window.__game={tick:sec=>{for(let t=0;t<sec;t+=0.05){ if(machine&&machine.running){machine.advance(0.05*speed); if(machine.hi>=0){updateRings(machine.lo,machine.hi+4);machine.lo=Infinity;machine.hi=-1;}} stepSaw(0.05); updateCam(0.05);} },G:()=>G,goView,measure,deliver,state:()=>({piece,mat,machine,cutLen}),finish:()=>{let n=0; while(machine&&machine.running&&n++<400) machine.advance(1e6); updateRings(0,ringsN-1,true);},click:sel=>{const b=document.querySelector(sel); if(!b) return 'yok:'+sel; b.click(); return 'ok';}};
+  window.__game={mk:makeJob,gen:genSide,lv:()=>levelInfo(G.xp),tick:sec=>{for(let t=0;t<sec;t+=0.05){ if(machine&&machine.running){machine.advance(0.05*speed); if(machine.hi>=0){updateRings(machine.lo,machine.hi+4);machine.lo=Infinity;machine.hi=-1;}} stepSaw(0.05); updateCam(0.05);} },G:()=>G,goView,measure,deliver,state:()=>({piece,mat,machine,cutLen}),finish:()=>{let n=0; while(machine&&machine.running&&n++<400) machine.advance(1e6); if(mat) updateRings(0,ringsN-1,true);},click:sel=>{const b=document.querySelector(sel); if(!b) return 'yok:'+sel; b.click(); return 'ok';}};
 }
 start();
 }
