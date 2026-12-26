@@ -33,6 +33,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .barw i{display:block;height:100%;width:50%;background:linear-gradient(90deg,#e0503f,#f2c200 55%,#5fd08f);transition:width .6s}
 .stat small{font-size:12px;color:var(--mute)}
 .kgp{font-style:normal}
+.hiz{pointer-events:auto;font:600 11px Inter,system-ui,sans-serif;color:#151515;background:#f3c623;border:0;border-radius:6px;padding:1px 7px;margin-left:4px;cursor:pointer;touch-action:manipulation}
 #nav{position:fixed;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:5}
 #nav .btn{min-width:120px;text-align:left;background:var(--panel)}
 #nav .btn.on{background:var(--acc);color:var(--accInk)}
@@ -149,7 +150,7 @@ table.m th{color:var(--mute);font-weight:500}
 <div id="top">
   <div class="stat"><span>Kasa</span><b id="money">0 ₺</b></div>
   <div class="stat rel"><span>Güvenilirlik</span><div class="barw"><i id="relFill"></i></div><small id="relTxt"></small></div>
-  <div class="stat"><span>Saat</span><b id="clock" class="num">Gün 1 · 08:00</b></div>
+  <div class="stat clk"><span>Saat <button id="hizBtn" class="hiz" aria-label="oyun hızı">Hız 1×</button></span><b id="clock" class="num">Gün 1 · 08:00</b></div>
   <div class="stat"><span>Malzeme rafı</span><b id="stockTxt" class="num">—</b></div>
   <div class="stat lvl"><span id="lvlTxt">Seviye 1</span><div class="barw"><i id="xpFill" style="width:0;background:#7fb8ff"></i></div><small id="xpTxt"></small></div>
 </div>
@@ -351,7 +352,7 @@ function levelInfo(xp){ let lv=1, rest=xp; while(rest>=needXp(lv)){ rest-=needXp
 function opOpen(id){ const o=OPS.find(x=>x.id===id); return levelInfo(G.xp).lv>=o.lv; }
 
 /* ---------- oyun durumu (kayıt için gereken her şey burada) ---------- */
-let G={money:15000,rel:50,xp:0,offers:[],job:null,delivered:0,seq:1,lotSeq:2,orderSeq:1,min:8*60,
+let G={money:15000,rel:50,xp:0,offers:[],job:null,delivered:0,seq:1,lotSeq:2,orderSeq:1,min:8*60,hiz:1,
   depo:[{id:'parti.1',malzeme:'celik',profil:'yuvarlak',olcu:[50],boy:1000,tedarikci:'baslangic',kalite:'iyi',alis:950}],
   siparisler:[]};  // min: oyun dakikası (gün 1, 08:00'dan)
 // Tezgahtaki parça. Temel modda her parça iki taraftan işlenir: 1. taraf, çevir, 2. taraf.
@@ -793,7 +794,7 @@ function renderTop(){
   const li=levelInfo(G.xp), nx=OPS.find(o=>o.lv>li.lv);
   $('lvlTxt').textContent=`Seviye ${li.lv}`; $('xpFill').style.width=Math.round(li.into/li.need*100)+'%';
   $('xpTxt').textContent=`${li.into}/${li.need} XP${nx?' · sonra: '+nx.ad:''}`;
-  $('clock').textContent=clockTxt(G.min);
+  $('clock').textContent=clockTxt(G.min); $('hizBtn').textContent=`Hız ${G.hiz||1}×`;
 }
 function jobSteps(){
   const p=piece, done=p&&p.sideDone;
@@ -839,14 +840,14 @@ function renderPanel(){
       else { refillOffers(); h+=`<p>Birini seç. Ödeme güvenilirlik barına göre hesaplanır.</p><div class="offers">${G.offers.map((o,i)=>`<div class="offer"><b>${o.name}</b><small>${o.cust} · ${stockTxt(jobStock(o))} ${MATS[jobMat(o)].ad.toLowerCase()} · ${o.time?`teslim süresi ${o.time} dk`:'teslim yarın 17:00'}</small>${drawingSVG(o,240)}<span class="pay">${TL(payFor(o))}</span><small>${jobOps(o).join(', ')} · +${jobXp(o)} XP · ${o.kind==='A'?'gövdeden tutulur':'çevrilip işlenmiş çaptan tutulur'}</small><button class="btn pri" data-take="${i}">İşi al</button></div>`).join('')}</div>`; }
     } else if(deskTab==='malzeme'){
       const sh=SHAPES[mkt.profil], olcu=sh.olcu[Math.min(mkt.olcu,sh.olcu.length-1)];
-      h+=`<p>Ham malzeme ertesi sabah 08:00'de gelir. Fiyat malzeme türü ve kiloya göre. Ucuz tedarikçi gecikebilir veya kalitesiz gönderebilir.</p>
+      h+=`<p>Ham malzeme ertesi sabah 08:00'de gelir. Beklemek istemezsen ${TL(HIZLI.ucret)} fazla öde, ${HIZLI.dk} dakikada gelsin. Fiyat malzeme türü ve kiloya göre. Ucuz tedarikçi gecikebilir veya kalitesiz gönderebilir.</p>
       <div class="row"><span class="lbl">Malzeme</span>${Object.keys(MATS).map(k=>`<button class="chip ${mkt.malzeme===k?'on':''}" data-mm="${k}">${MATS[k].ad}</button>`).join('')}</div>
       <div class="row"><span class="lbl">Şekil</span>${Object.keys(SHAPES).map(k=>`<button class="chip ${mkt.profil===k?'on':''}" data-mp="${k}">${SHAPES[k].ad}</button>`).join('')}</div>
       <div class="row"><span class="lbl">Ölçü</span>${sh.olcu.map((o,i)=>`<button class="chip ${mkt.olcu===i?'on':''}" data-mo="${i}">${olcuTxt(mkt.profil,o)}</button>`).join('')}</div>
       <div class="row"><span class="lbl">Boy</span>${[1000,2000,3000].map(b=>`<button class="chip ${mkt.boy===b?'on':''}" data-mb="${b}">${b/1000} m</button>`).join('')}<span class="lbl">${fmt(lotKg(mkt.malzeme,mkt.profil,olcu,mkt.boy),1)} kg × ${MATS[mkt.malzeme].kg} ₺/kg</span></div>
       ${mkt.profil!=='yuvarlak'?`<p class="wa">Torna şimdilik sadece yuvarlak çubuk işliyor. Kare ve lama depoda saklanır.</p>`:''}
-      <div class="offers">${SUPPLIERS.map(sp=>`<div class="offer"><b>${sp.ad}</b><span class="pay">${TL(lotPrice(mkt.malzeme,mkt.profil,olcu,mkt.boy,sp))}</span><small>${sp.gec?`%${Math.round(sp.gec*100)} gecikme riski`:'Zamanında gelir'} · ${sp.kotu?`%${Math.round(sp.kotu*100)} kalitesiz malzeme riski`:'Kalite garantili'}</small><button class="btn pri" data-order="${sp.id}">Sipariş ver</button></div>`).join('')}</div>
-      ${G.siparisler.length?`<p><b>Yoldaki siparişler</b></p>`+G.siparisler.map(o=>`<p>${lotTxt(o.lot)} · ${SUPPLIERS.find(x=>x.id===o.tedarikci).ad} · geliş ${dayTime(o.varis)}</p>`).join(''):''}`;
+      <div class="offers">${SUPPLIERS.map(sp=>`<div class="offer"><b>${sp.ad}</b><span class="pay">${TL(lotPrice(mkt.malzeme,mkt.profil,olcu,mkt.boy,sp))}</span><small>${sp.gec?`%${Math.round(sp.gec*100)} gecikme riski`:'Zamanında gelir'} · ${sp.kotu?`%${Math.round(sp.kotu*100)} kalitesiz malzeme riski`:'Kalite garantili'}</small><div class="row"><button class="btn pri" data-order="${sp.id}">Yarın sabah gelsin</button><button class="btn" data-express="${sp.id}">Hemen gelsin +${TL(HIZLI.ucret)}</button></div></div>`).join('')}</div>
+      ${G.siparisler.length?`<p><b>Yoldaki siparişler</b></p>`+G.siparisler.map(o=>`<p>${lotTxt(o.lot)} · ${SUPPLIERS.find(x=>x.id===o.tedarikci).ad} · geliş ${dayTime(o.varis)}${o.hizli?' (hızlı)':''}</p>`).join('')+`<div class="row"><button class="btn" id="endDay">Dükkânı kapat, sabaha geç</button></div>`:''}`;
     } else {
       h+=G.depo.length?`<p>Raftaki malzeme partileri:</p>`+G.depo.map(l=>`<p>${lotTxt(l)} · ${fmt(lotKg(l.malzeme,l.profil,l.olcu,l.boy),1)} kg${l.kalite==='kotu'?' · <span class="wa">kalitesiz</span>':''}</p>`).join(''):`<p>Depo boş. Malzeme siparişi ver.</p>`;
       if(G.siparisler.length) h+=`<p><b>Yolda:</b> ${G.siparisler.map(o=>`${lotTxt(o.lot)} (${dayTime(o.varis)})`).join(' · ')}</p>`;
@@ -898,6 +899,7 @@ $('panel').addEventListener('click',e=>{
   if(b.dataset.mo){ mkt.olcu=+b.dataset.mo; return renderPanel(); }
   if(b.dataset.mb){ mkt.boy=+b.dataset.mb; return renderPanel(); }
   if(b.dataset.order) return placeOrder(b.dataset.order);
+  if(b.dataset.express) return placeOrder(b.dataset.express,true);
   if(b.dataset.lot){ sawLot=b.dataset.lot; updateBarMesh(); return renderPanel(); }
   if(b.id==='toMarket'){ deskTab='malzeme'; const jm=jobMat(G.job); mkt={malzeme:jm,profil:'yuvarlak',olcu:2,boy:1000}; return goView('desk'); }
   if(b.id==='endDay') return endDay();
@@ -923,6 +925,7 @@ $('panel').addEventListener('input',e=>{
 $('panel').addEventListener('change',e=>{ if(e.target.id==='in_cut') e.target.value=cutLen; });
 $('panel').addEventListener('keydown',e=>{ if(e.target.id==='in_cut'&&e.key==='Enter'){ e.target.blur(); startCut(); } });
 $('panel').addEventListener('toggle',e=>{ if(e.target.id==='codeBox') codeOpen=e.target.open; },true);
+$('hizBtn').addEventListener('click',()=>{ G.hiz=(G.hiz||1)===1?2:G.hiz===2?4:1; renderTop(); save(); toast(`Oyun saati ${G.hiz}× hızlı akıyor.`,'good'); });
 $('nav').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) goView(b.dataset.st); });
 
 /* ---------- testere ---------- */
@@ -1186,16 +1189,17 @@ function deliver(){
 }
 /* ---------- malzeme pazarı ---------- */
 function sawLots(){ const j=G.job; if(!j) return []; const st=jobStock(j), m=jobMat(j); return G.depo.filter(l=>l.malzeme===m&&l.profil===st.profil&&l.olcu[0]===st.olcu[0]&&l.boy>=20); }
-function placeOrder(supId){
+const HIZLI={ucret:250,dk:30}; // hızlı teslim: ücret yer tutucu, oyunda bakılacak
+function placeOrder(supId,hizli){
   const sp=SUPPLIERS.find(x=>x.id===supId), sh=SHAPES[mkt.profil], olcu=sh.olcu[Math.min(mkt.olcu,sh.olcu.length-1)];
-  const price=lotPrice(mkt.malzeme,mkt.profil,olcu,mkt.boy,sp);
+  const price=lotPrice(mkt.malzeme,mkt.profil,olcu,mkt.boy,sp)+(hizli?HIZLI.ucret:0);
   if(G.money<price) return toast('Kasada yeterli para yok.','bad');
   // gecikme ve kalite sipariş anında belirlenir ve kayda girer (kayıt yükleyince değişmez)
-  const late=Math.random()<sp.gec, kalite=Math.random()<sp.kotu?'kotu':'iyi';
+  const late=!hizli&&Math.random()<sp.gec, kalite=Math.random()<sp.kotu?'kotu':'iyi';
   const day=Math.floor(G.min/1440)+1+(late?1:0);
   G.money-=price;
-  G.siparisler.push({id:'sip.'+(G.orderSeq++),tedarikci:sp.id,varis:day*1440+8*60,gecikti:late,lot:{malzeme:mkt.malzeme,profil:mkt.profil,olcu:olcu.slice(),boy:mkt.boy,kalite,alis:price,tedarikci:sp.id}});
-  toast(`Sipariş verildi: ${MATS[mkt.malzeme].ad} ${olcuTxt(mkt.profil,olcu)}, ${mkt.boy/1000} m. Yarın 08:00'de gelmesi bekleniyor.`,'good');
+  G.siparisler.push({id:'sip.'+(G.orderSeq++),tedarikci:sp.id,varis:hizli?G.min+HIZLI.dk:day*1440+8*60,gecikti:late,hizli:!!hizli,lot:{malzeme:mkt.malzeme,profil:mkt.profil,olcu:olcu.slice(),boy:mkt.boy,kalite,alis:price,tedarikci:sp.id}});
+  toast(`Sipariş verildi: ${MATS[mkt.malzeme].ad} ${olcuTxt(mkt.profil,olcu)}, ${mkt.boy/1000} m. ${hizli?`Hızlı teslim: ${HIZLI.dk} dakikada, ${hhmm(G.min+HIZLI.dk)} gibi gelir.`:`Yarın 08:00'de gelmesi bekleniyor.`}`,'good');
   save(); renderPanel();
 }
 function processArrivals(){
@@ -1243,12 +1247,12 @@ function buildSave(){
   if(ok) bagli={stok:{malzeme:'mal.'+piece.malzeme,profil:piece.stok.profil,olcuMikron:piece.stok.olcu.map(um),boyMikron:um(piece.cut),kalite:piece.kalite,parti:piece.lotId},islemler:piece.ops.slice(),talasSurumu:TALAS_SURUMU};
   const veri={
     mod:'basic',
-    saat:{gun:Math.floor(G.min/1440)+1,dakika:Math.floor(G.min)%1440},
+    saat:{gun:Math.floor(G.min/1440)+1,dakika:Math.floor(G.min)%1440}, oyunHizi:G.hiz||1,
     kasaKurus:Math.round(G.money*100),
     guvenilirlik:Math.round(G.rel),
     xp:G.xp, acikOperasyonlar:OPS.filter(o=>levelInfo(G.xp).lv>=o.lv).map(o=>o.id),
     depo:depo.map(lotOut),
-    siparisler:G.siparisler.map(o=>({id:o.id,tedarikci:o.tedarikci,varisDakika:o.varis,gecikti:o.gecikti,icerik:lotOut(Object.assign({id:o.id},o.lot))})),
+    siparisler:G.siparisler.map(o=>({id:o.id,tedarikci:o.tedarikci,varisDakika:o.varis,gecikti:o.gecikti,hizli:!!o.hizli,icerik:lotOut(Object.assign({id:o.id},o.lot))})),
     isler:G.offers.map(j=>jobOut(j,'teklif')).concat(G.job?[jobOut(G.job,'aktif')]:[]),
     makineler:[{id:'makine.1',tur:'mak.torna.temel',bagliParca:bagli}],
     sayac:{sonrakiIsNo:G.seq,teslimEdilen:G.delivered,sonrakiParti:G.lotSeq,sonrakiSiparis:G.orderSeq}
@@ -1288,8 +1292,9 @@ function load(){
   const d=env.veri||{};
   G.money=(d.kasaKurus||0)/100; G.rel=d.guvenilirlik??50; G.xp=d.xp||0;
   if(d.saat) G.min=(d.saat.gun-1)*1440+d.saat.dakika;
+  G.hiz=[1,2,4].includes(d.oyunHizi)?d.oyunHizi:1;
   G.depo=(d.depo||[]).map(lotIn);
-  G.siparisler=(d.siparisler||[]).map(o=>{ const l=lotIn(o.icerik); delete l.id; return {id:o.id,tedarikci:o.tedarikci,varis:o.varisDakika,gecikti:o.gecikti,lot:l}; });
+  G.siparisler=(d.siparisler||[]).map(o=>{ const l=lotIn(o.icerik); delete l.id; return {id:o.id,tedarikci:o.tedarikci,varis:o.varisDakika,gecikti:o.gecikti,hizli:!!o.hizli,lot:l}; });
   G.offers=(d.isler||[]).filter(o=>o.durum==='teklif').map(jobIn);
   const act=(d.isler||[]).find(o=>o.durum==='aktif'); G.job=act?jobIn(act):null;
   G.seq=d.sayac?.sonrakiIsNo||1; G.delivered=d.sayac?.teslimEdilen||0;
@@ -1326,7 +1331,7 @@ function frame(){
   const st=machine?machine.st:null, rpm=machine?rpmAt(st,machine.pos.r):0;
   rot+=Math.min(rpm,200)/60*2*Math.PI*dt; spin.rotation.x=rot;
   if(machine&&machine.cutting>0){ machine.cutting-=dt; chipAcc+=dt*120*Math.min(3,speed); while(chipAcc>1){ chipAcc--; const wp=workFrame.position; spawnChip(wp.x+machine.pos.z+rnd(0,1.5),wp.y+machine.pos.r+rnd(0,1),wp.z+rnd(-1,2),0.6); } }
-  G.min+=dt; clockAcc+=dt; if(clockAcc>=1){ clockAcc=0; $('clock').textContent=clockTxt(G.min); renderJob(); processArrivals(); if(++saveAcc>=30){ saveAcc=0; save(); } }
+  G.min+=dt*(G.hiz||1); clockAcc+=dt; if(clockAcc>=1){ clockAcc=0; $('clock').textContent=clockTxt(G.min); renderJob(); processArrivals(); if(++saveAcc>=30){ saveAcc=0; save(); } }
   stepSaw(dt); stepChips(dt); updateCam(dt); drawDRO();
   renderer.render(scene,cam);
   requestAnimationFrame(frame);
