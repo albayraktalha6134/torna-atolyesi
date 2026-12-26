@@ -584,7 +584,7 @@ function buildPart(){
   if(partMesh){ spin.remove(partMesh); partGeo.dispose(); }
   const n=mat.n; ringsN=n+4; const vc=ringsN*SEG;
   partGeo=new THREE.BufferGeometry();
-  const pos=new THREE.BufferAttribute(new Float32Array(vc*3),3), nor=new THREE.BufferAttribute(new Float32Array(vc*3),3), col=new THREE.BufferAttribute(new Float32Array(vc*3),3);
+  const pos=new THREE.BufferAttribute(new Float32Array(vc*3),3), nor=new THREE.BufferAttribute(new Float32Array(vc*3),3), col=new THREE.BufferAttribute(new Float32Array(vc*4),4);
   [pos,nor,col].forEach(a=>a.setUsage(THREE.DynamicDrawUsage));
   partGeo.setAttribute('position',pos); partGeo.setAttribute('normal',nor); partGeo.setAttribute('color',col);
   const idx=new Uint32Array((ringsN-1)*SEG*6); let q=0;
@@ -593,7 +593,7 @@ function buildPart(){
   cosA=[];sinA=[]; polyLim=[]; polyN=[]; const pn=mat.poly?mat.poly.n:0, apo=mat.poly?mat.poly.apo:0;
   for(let j=0;j<SEG;j++){ const th=j/SEG*2*Math.PI; cosA.push(Math.cos(th));sinA.push(Math.sin(th));
     if(pn){ const sec=2*Math.PI/pn, k=Math.floor(th/sec), mid=(k+.5)*sec, d=th-mid; polyLim.push(apo/Math.cos(d)); polyN.push([Math.cos(mid),Math.sin(mid)]); } else { polyLim.push(1e9); polyN.push([0,0]); } }
-  partMesh=new THREE.Mesh(partGeo,new THREE.MeshStandardMaterial({vertexColors:true,metalness:.55,roughness:.32}));
+  partMesh=new THREE.Mesh(partGeo,new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,metalness:.55,roughness:.32}));
   partMesh.castShadow=true; spin.add(partMesh);
   updateRings(0,ringsN-1,true);
   partGeo.computeBoundingSphere();
@@ -614,19 +614,20 @@ function updateRings(lo,hi,all){
     const [z,r,nz,nr,i]=ringInfo(k);
     const mark=i>=0&&mat.iz[i], rc=(piece&&MATS[piece.malzeme]||MATS.celik).renk;
     for(let j=0;j<SEG;j++){
-      const o=(k*SEG+j)*3, cs=cosA[j], sn=sinA[j];
+      const o=(k*SEG+j)*3, oc=(k*SEG+j)*4, cs=cosA[j], sn=sinA[j];
       // kare / altıgen çubuk: kesit = çokgen ∩ daire(r)
       const lim=polyLim[j], rr=Math.min(r,lim), flat=r>lim+1e-4;
       const cut=i>=0&&rr<Math.min(mat.r0[i],lim)-0.004, todo=i>=0&&mat.tgt&&rr>mat.tgt[i]+0.05;
       p[o]=z; p[o+1]=rr*cs; p[o+2]=rr*sn;
       if(flat&&nr>0.5){ nn[o]=0; nn[o+1]=polyN[j][0]; nn[o+2]=polyN[j][1]; } else { nn[o]=nz; nn[o+1]=nr*cs; nn[o+2]=nr*sn; }
-      if(mark&&Math.cos(3*j/SEG*2*Math.PI)>0.82){ c[o]=.14;c[o+1]=.14;c[o+2]=.15; }
-      else if(todo){ const f=.85+.15*Math.cos(3*j/SEG*2*Math.PI); c[o]=.2*f;c[o+1]=.78*f;c[o+2]=.34*f; }
-      else if(cut){ c[o]=.86;c[o+1]=.88;c[o+2]=.9; }
-      else { const f=.82+.18*Math.max(0,Math.cos(3*j/SEG*2*Math.PI)); c[o]=rc[0]*f;c[o+1]=rc[1]*f;c[o+2]=rc[2]*f; }
+      c[oc+3]=1;
+      if(mark&&Math.cos(3*j/SEG*2*Math.PI)>0.82){ c[oc]=.14;c[oc+1]=.14;c[oc+2]=.15; }
+      else if(todo){ c[oc]=.22;c[oc+1]=.85;c[oc+2]=.4;c[oc+3]=.34; } // kaldırılacak malzeme: yarı saydam yeşil, içinde bitmiş ölçü görünür
+      else if(cut){ c[oc]=.86;c[oc+1]=.88;c[oc+2]=.9; }
+      else { const f=.82+.18*Math.max(0,Math.cos(3*j/SEG*2*Math.PI)); c[oc]=rc[0]*f;c[oc+1]=rc[1]*f;c[oc+2]=rc[2]*f; }
     }
   }
-  if(!all){ const off=lo*SEG*3, cnt=(hi-lo+1)*SEG*3; [P,N,C].forEach(a=>{a.updateRange.offset=off;a.updateRange.count=cnt;}); }
+  if(!all){ [P,N,C].forEach(a=>{const w=a.itemSize; a.updateRange.offset=lo*SEG*w; a.updateRange.count=(hi-lo+1)*SEG*w;}); }
   else [P,N,C].forEach(a=>{a.updateRange.offset=0;a.updateRange.count=-1;});
   P.needsUpdate=N.needsUpdate=C.needsUpdate=true;
 }
@@ -867,7 +868,7 @@ function renderPanel(){
       <details id="codeBox"><summary>Tezgahın çalıştırdığı G kodu (tornacı modunda düzenlenebilecek)</summary><pre class="code" id="code">${curOp?codeHTML(curOp.code,curOp.line):'Henüz program çalışmadı.'}</pre></details>
       <div class="row scraprow"><button class="btn bad" id="scrap" ${busy?'disabled':''}>Parçayı hurdaya at…</button></div>`;
       if(piece.stage!=='clamped'){
-        h=head+`<p>Ayakların tutacağı yer: <b>${gi.txt}</b>. İpucu: ham yüzeyi sert ayak, işlenmiş yüzeyi yumuşak ayak tutar.</p>
+        h=head+`<p>Ayakların tutacağı yer: <b>${gi.txt}</b>. İpucu: sert ayak işlenmiş yüzeyde iz bırakır, yumuşak ayak iz bırakmaz.</p>
         <div class="row">${['sert','yumusak'].map(k=>`<button class="chip ${jawSel===k?'on':''}" data-jaw="${k}">${k==='sert'?'Sert ayak':'Yumuşak ayak'}</button>`).join('')}<button class="btn pri" id="clamp" ${jawSel?'':'disabled'}>Aynaya bağla</button></div>`+tail;
       } else if(!piece.sideDone[side]){
         h=head+`<p>Parça ${piece.jaw==='sert'?'sert':'yumuşak'} ayakla bağlı. Program hazır: alın${side===1||G.job.kind==='B'?', çap':''}${side===1&&G.job.pah?', pah':''}.</p>
@@ -969,21 +970,46 @@ function targetR(s){ const j=G.job; if(s<0||s>j.L) return 0;
   return mat&&mat.R?mat.R+1:STOCK_D/2; }
 function computeTarget(){ if(!mat) return; mat.tgt=new Float32Array(mat.n); for(let i=0;i<mat.n;i++){ const z=mat.zMin+i*mat.dz, s=piece.flipped? z+(piece.cut-FACE_A) : -z-FACE_A; mat.tgt[i]=targetR(s); } }
 let dimGroup=null;
-function dimLabel(text,x,y){
+function dimLabel(text,x,y,inside){
   const cv=document.createElement('canvas'); cv.width=256; cv.height=72; const c=cv.getContext('2d');
-  c.fillStyle='rgba(12,40,20,.88)'; c.fillRect(0,0,256,72); c.fillStyle='#5fd08f'; c.fillRect(0,0,6,72);
+  c.fillStyle=inside?'rgba(8,48,22,.92)':'rgba(12,40,20,.88)'; c.fillRect(0,0,256,72); c.fillStyle='#5fd08f'; c.fillRect(0,0,6,72);
+  if(inside){ c.strokeStyle='#5fd08f'; c.lineWidth=4; c.strokeRect(2,2,252,68); }
   c.font='700 38px IBM Plex Mono, monospace'; c.fillStyle='#e9fbef'; c.textBaseline='middle'; c.textAlign='center'; c.fillText(text,131,38);
   const t=new THREE.CanvasTexture(cv); t.encoding=THREE.sRGBEncoding;
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true})); sp.renderOrder=10; sp.scale.set(30,8.4,1); sp.position.set(x,y,0); dimGroup.add(sp);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true})); sp.renderOrder=10; sp.scale.set(30,8.4,1); sp.position.set(x,y,0); dimGroup.add(sp); return sp;
+}
+// yeşil bölgenin içindeki bitmiş şekil: sadece çizim, parça kendiliğinden işlenmez
+function buildTargetShape(){
+  if(!mat||!mat.tgt) return;
+  const rc=(piece&&MATS[piece.malzeme]||MATS.celik).renk;
+  const mSolid=new THREE.MeshStandardMaterial({color:0x2f7d4c,metalness:.1,roughness:.8}); // çizim gibi koyu yeşil, metal gibi görünmesin
+  const mLine=new THREE.LineBasicMaterial({color:0xd8ffe6});
+  let run=[];
+  const flush=()=>{ if(run.length<2){ run=[]; return; }
+    const pts=[new THREE.Vector2(0,run[0][0])]; run.forEach(([z,r])=>pts.push(new THREE.Vector2(r,z))); pts.push(new THREE.Vector2(0,run[run.length-1][0]));
+    const g=new THREE.LatheGeometry(pts,48); g.rotateZ(-Math.PI/2);
+    const me=new THREE.Mesh(g,mSolid); dimGroup.add(me);
+    const e=new THREE.LineSegments(new THREE.EdgesGeometry(g,28),mLine); dimGroup.add(e); run=[]; };
+  for(let i=0;i<mat.n;i++){ const z=mat.zMin+i*mat.dz, t=mat.tgt[i];
+    if(t>0.3&&t<mat.r0[i]-0.05&&z>(mat.jawZ??-1e9)) run.push([z,t-0.12]); else flush(); }
+  flush();
 }
 function buildDims(){
-  if(dimGroup){ workFrame.remove(dimGroup); dimGroup.traverse(o=>{ if(o.material){ o.material.map&&o.material.map.dispose(); o.material.dispose(); } }); dimGroup=null; }
+  if(dimGroup){ workFrame.remove(dimGroup); dimGroup.traverse(o=>{ if(o.material){ o.material.map&&o.material.map.dispose(); o.material.dispose(); } if(o.geometry) o.geometry.dispose(); }); dimGroup=null; }
   if(!piece||!mat||!G.job) return;
   dimGroup=new THREE.Group(); workFrame.add(dimGroup);
-  const j=G.job; let prev=0;
+  buildTargetShape();
+  const j=G.job; let prev=0, lastX=null, flipY=1;
   const RB=mat.R;
-  j.steps.forEach((st,i)=>{ const l=Math.min(st.l,j.L), zm=sToZ((prev+l)/2); const t=st.dis?`M${st.d}×${st.dis}`:st.taper?`Ø${st.d}→${st.taper}`:`Ø${st.d}`; dimLabel(l<j.L?`${t} × ${l}`:t,zm,-(RB+9+i*9)); prev=l; });
-  dimLabel(`Boy ${j.L}`,sToZ(j.L/2),-(RB+12+j.steps.length*9));
+  j.steps.forEach((st,i)=>{ const l=Math.min(st.l,j.L), s0=prev, s1=l; prev=l;
+    const za=sToZ(s0), zb=sToZ(s1), zlo=Math.min(za,zb), zhi=Math.max(za,zb);
+    // bu tarafta işlenecek (yeşil) kısmı var mı?
+    let any=false, zs=0, zn=0; for(let k=0;k<mat.n;k++){ const z=mat.zMin+k*mat.dz; if(z<zlo||z>zhi||z<=(mat.jawZ??-1e9)) continue; zs+=z; zn++; if(mat.tgt&&mat.tgt[k]<mat.r0[k]-0.05) any=true; }
+    if(!any||!zn) return;
+    const zm=zs/zn, t=st.dis?`M${st.d}×${st.dis}`:st.taper?`Ø${st.d}→${st.taper}`:`Ø${st.d}`;
+    let y=0; if(lastX!==null&&Math.abs(zm-lastX)<32){ y=flipY*Math.min(RB*0.5,9); flipY=-flipY; }
+    dimLabel(l<j.L?`${t} × ${s1-s0}`:t,zm,y,true); lastX=zm; });
+  dimLabel(`Boy ${j.L}`,sToZ(j.L/2),-(RB+12));
   if(j.pah) dimLabel(`Pah ${j.pah}×45°`,sToZ(0),RB+10);
   if(j.radius) dimLabel(`R${j.radius}`,sToZ(0),RB+10);
 }
@@ -993,7 +1019,7 @@ function applyClamp(jaw){
   if(!mat){ const si=stockInfo(jobStock(G.job)); mat=makeMat(2*si.cr,piece.cut,GRIP); mat.poly=si.n?{n:si.n,apo:si.apo}:null; mat.sizeD=2*si.apo; }
   mat.jawZ=gi.jawZ; mat.jawR=gi.r+26;
   piece.jaw=jaw; piece.stage='clamped';
-  const right=gi.raw?'sert':'yumusak', wrong=jaw!==right;
+  const right=gi.raw?'sert':'yumusak', wrong=jaw==='sert'&&!gi.raw; // yalnız sert ayak işlenmiş yüzeyde iz bırakır; yumuşak ayak hiç iz bırakmaz
   if(wrong){ piece.marks++; for(let i=0;i<mat.n;i++){ const z=mat.zMin+i*mat.dz; if(z>=gi.jawZ-GRIP&&z<=gi.jawZ) mat.iz[i]=1; } }
   return {gi,wrong,right};
 }
@@ -1004,7 +1030,7 @@ function clampPiece(jaw){
   piece.ops.push({op:'bagla',taraf:piece.side,ayak:jaw});
   pieceMesh.visible=false; machine=null; curOp=null;
   placeWork(-res.gi.jawZ); buildChuck(res.gi.r,jaw,res.gi.nj); computeTarget(); buildPart(); buildDims();
-  if(res.wrong) toast(res.right==='yumusak'?'Sert ayak işlenmiş yüzeyde iz bıraktı. Müşteri bunu görürse biraz daha az öder.':'Yumuşak ayak ham yüzeyi iyi tutmadı, parça kayıp iz bıraktı. Ödeme biraz düşer.','bad');
+  if(res.wrong) toast('Sert ayak işlenmiş yüzeyde iz bıraktı. Müşteri bunu görürse biraz daha az öder.','bad');
   else toast(`Parça ${jaw==='sert'?'sert':'yumuşak'} ayakla bağlandı. Başlat'a bas.`,'good');
   save(); goView('lathe');
 }
